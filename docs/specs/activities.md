@@ -11,4 +11,4 @@ Part of the Accountable spec. The summary and the index of areas are in `docs/sp
 - **A5** An activity logged on a deal, and a deal's change of stage, remember who the main contact was when they were saved. Changing the main contact later doesn't move them. Changes of stage can't be edited or deleted, only undone (P8).
 - **A6** A contact's timeline has the activities logged on them, plus the entries from A5 that remember them.
 - **A7** An organization's timeline has everything in the timelines of its current contacts and deals, each entry once. Activities can't be logged on an organization.
-- **A8** Timelines are newest first. An entry that belongs to another record names it and links to it.
+- **A8** Timelines are newest first. Each entry names who added the activity, or who made the move (U6). An entry that belongs to another record names it and links to it.

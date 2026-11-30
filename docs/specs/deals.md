@@ -23,4 +23,4 @@ Questions settled in the design, and the answers:
   5. The deal goes to the top of its new column, unless it was dropped in a place.
 - **D5** A deal is late when it's open and its close date is before today. It's marked Late with the number of days, in the table, on its card and on its page.
 - **D6** A Won or Lost deal's close date can't be after today.
-- **D7** The page shows its fields, expected revenue, where it is among the stages, and its timeline (A4).
+- **D7** The page shows its fields, expected revenue, who added it and last changed it (U6), where it is among the stages, and its timeline (A4).

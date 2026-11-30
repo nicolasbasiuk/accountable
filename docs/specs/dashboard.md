@@ -24,10 +24,10 @@ Questions settled in the design, and the answers:
 | Won | Won |
 | Lost | The stage it was lost from; Negotiation if that was Won; New if it was added as Lost |
 
-- **B5** Follow-ups: every one not done that's overdue or due within 14 days, overdue first, then soonest. Each shows its date, description and record, with a checkbox. Marking one done removes it and offers Undo.
-- **B6** Recent activity: the newest 10 entries from all timelines, each once and linked to its record.
+- **B5** Follow-ups: every one not done that's overdue or due within 14 days, overdue first, then soonest. Each shows its date, description, record and who added it (U6), with a checkbox. Marking one done removes it and offers Undo.
+- **B6** Recent activity: the newest 10 entries from all timelines, each once, linked to its record and naming who added it or made the move (U6).
 - **B7** Every figure comes from the saved data, and is up to date each time the dashboard opens.
 
 ## Screens
 
-- **Dashboard:** the four figures across the top; the line and bar charts; the funnel (B4) as one ribbon across the page, narrowing from New to Won; the pipeline by stage (B3) as a panel of bars, with expected revenue in the solid part of each; then follow-ups, grouped into overdue and due, beside recent activity, grouped by day. At 1440 by 900 the figures, both charts and the top of the funnel show without scrolling.
+- **Dashboard:** the four figures across the top; the line and bar charts; the funnel (B4) as one ribbon across the page, narrowing from New to Won; the pipeline by stage (B3) as a panel of bars, with expected revenue in the solid part of each; then follow-ups, grouped into overdue and due, beside recent activity, grouped by day. At 1440 by 900 the figures, both charts and the top of the funnel show without scrolling, under the top bar (G1).
