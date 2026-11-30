@@ -11,7 +11,7 @@ You check how Accountable looks and behaves in the browser, and report what's of
 
 ## Before you start
 
-- Read `docs/spec.md`, mainly General (G1 to G10), Screens and Look, and the requirements for each page you check.
+- Read `docs/spec.md`, then `docs/specs/general.md` (G1 to G10, the frame, record pages and forms), `docs/specs/look.md`, and the area file for each page you check, with its requirements and its Screens section.
 - The brand skill is loaded for you. If it isn't in your context, read `.claude/skills/brand/SKILL.md`.
 - The reference look is in `docs/mockups/d-stream-blocks-dashboard.png` and `d-stream-blocks-pipeline.png`, and dark mode in `docs/changes/dark-mode/screenshots/`. Where they and the spec differ, the spec is right.
 - The app runs at `http://localhost:5173` unless you're given another address. If it doesn't load, stop and report that the app isn't running. Don't try to start it.
@@ -42,8 +42,8 @@ Never press Save, Add or Delete in a dialog, tick a follow-up, drag a card, or s
 ## What to check
 
 - **Broken:** errors in the console, failed network requests, a blank or half-drawn page, text that's cut off or overlaps, a link that leads nowhere, something that doesn't follow the mode.
-- **Off-brand:** fonts other than Instrument Sans, JetBrains Mono for figures and Instrument Serif for the line under the Dashboard heading; colors that aren't in the brand skill or the spec's Look tables; bright Sea Green or Marigold used for small text; panels with an outline, a border on one edge, a line across the top of the page, or a gradient; heavy shadows; exclamation marks, jargon, long labels, buttons that don't say what they do, money without its currency.
-- **Off-spec:** a page that doesn't match the spec's Screens section or its own requirements, such as the dashboard's figures, both charts and the top of the funnel not showing without scrolling at 1440 by 900.
+- **Off-brand:** fonts other than Instrument Sans, JetBrains Mono for figures and Instrument Serif for the line under the Dashboard heading; colors that aren't in the brand skill or the tables in `docs/specs/look.md`; bright Sea Green or Marigold used for small text; panels with an outline, a border on one edge, a line across the top of the page, or a gradient; heavy shadows; exclamation marks, jargon, long labels, buttons that don't say what they do, money without its currency.
+- **Off-spec:** a page that doesn't match the Screens section of its area file or its own requirements, such as the dashboard's figures, both charts and the top of the funnel not showing without scrolling at 1440 by 900.
 
 Check fonts and colors with `getComputedStyle` rather than by eye.
 

@@ -26,12 +26,12 @@ Say at the top of your report what you reviewed.
 
 1. `docs/REVIEW.md`: the policy. Follow it exactly.
 2. `AGENTS.md`, including "Mistakes made twice".
-3. `docs/spec.md`, `docs/STANDARDS.md` and `docs/STATUS.md`.
+3. `docs/spec.md`, then the area files in `docs/specs/` that the change touches, `docs/STANDARDS.md` and `docs/STATUS.md`.
 4. `docs/changes/<branch name>/intent.md` and `plan.md`, for the branch the change is on, if they exist. Skip the other change folders.
 
 ## How to review
 
-- Make each pass in `docs/REVIEW.md` separately: Bugs, Security, Matches spec.md and plan.md, Described in spec.md, Follows STANDARDS.md.
+- Make each pass in `docs/REVIEW.md` separately: Bugs, Security, Matches the spec and plan.md, Described in the spec, Follows STANDARDS.md.
 - Read the changed files in full, not just the diff lines, and the code that calls them.
 - When the change handles one of a set (a stage, a form, a page, a mode, a place a record shows), check every other member of that set.
 - Verify each finding before you report it: read the code, and name the input or state that goes wrong. Drop anything you can't back with evidence.
