@@ -55,7 +55,8 @@ export function Frame() {
 function TopBar() {
   return (
     // The controls have their own row: the menu and the search results open in the bar after it, and mustn't shift them.
-    <div role="banner" className={`sticky top-0 z-10 h-top-bar bg-page ${GUTTERS}`}>
+    // Above the tables' sticky headers (z-10), since the popups open inside the bar. Below the dialogs (z-30).
+    <div role="banner" className={`sticky top-0 z-20 h-top-bar bg-page ${GUTTERS}`}>
       <div className="flex h-full items-center justify-between gap-6">
         <SearchBox />
         <UserMenu />

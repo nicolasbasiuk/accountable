@@ -8,6 +8,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 - `docs/specs/`: one file for each area of the product, such as `docs/specs/deals.md`, with how it behaves today in detail. After `docs/spec.md`, read only the area files the current change touches
 - `docs/TECH_STACK.md`: the stack
 - `docs/STATUS.md`: what's done so far
+- `docs/KNOWN_ISSUES.md`: bugs found and not fixed yet
 - `docs/STANDARDS.md`: the coding guidelines. Follow them in every change
 - `docs/changes/<branch name>/`: one folder for each change, named after its branch, with its `intent.md` and `plan.md`. Read only the current change's folder, the one for the branch you're on. The others are history
 

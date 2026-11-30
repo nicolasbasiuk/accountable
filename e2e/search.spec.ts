@@ -166,3 +166,26 @@ for (const mode of ['light', 'dark'] as const) {
     expect(await violationsOf(page)).toEqual([])
   })
 }
+
+test('the results are drawn over the table header of every list', async ({ page }) => {
+  for (const address of ['/organizations', '/contacts', '/deals']) {
+    await open(page, address)
+    await expect(page.getByRole('columnheader').first()).toBeVisible()
+    await box(page).fill('an')
+    await expect(list(page).getByRole('option').first()).toBeVisible()
+    // Every point of the popup, which scrolls the list, sampled down its middle, must belong to it, not to the table under it.
+    const covered = await list(page).evaluate((element) => {
+      let popup: Element = element
+      while (getComputedStyle(popup).overflowY !== 'auto') popup = popup.parentElement!
+      const { x, y, width, height } = popup.getBoundingClientRect()
+      const hidden: number[] = []
+      for (let top = y + 4; top < y + height - 4; top += 8) {
+        if (!popup.contains(document.elementFromPoint(x + width / 2, top))) hidden.push(Math.round(top))
+      }
+      return hidden
+    })
+    expect(covered, address).toEqual([])
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+  }
+})

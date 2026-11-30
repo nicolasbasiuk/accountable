@@ -131,3 +131,22 @@ for (const mode of ['light', 'dark'] as const) {
     expect(left).toEqual([])
   })
 }
+
+test('the open menu is drawn over the table header of every list', async ({ page }) => {
+  for (const address of ['/organizations', '/contacts', '/deals']) {
+    await open(page, address)
+    await expect(page.getByRole('columnheader').first()).toBeVisible()
+    await button(page).click()
+    await expect(menu(page)).toBeVisible()
+    await menu(page).evaluate((element) => Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)))
+    for (const item of await menu(page).getByRole('menuitemradio').all()) {
+      const name = await item.textContent()
+      // The point a click on the item lands on must belong to the menu, not to whatever is under it.
+      const covered = await item.evaluate((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect()
+        return !element.closest('[role=menu]')!.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+      })
+      expect(covered, `${address} ${name}`).toBe(false)
+    }
+  }
+})
