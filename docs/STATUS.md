@@ -37,6 +37,7 @@ The data is in `data/accountable.db`, and the copies are in `data/backups/`. Git
 - Plan, on branch `multi-user`: `docs/changes/multi-user/intent.md` written, with two of the three questions answered. Still open: whose name shows for the initials and "added by", and who added the sample data.
 - Design, the spec split, on branch `multi-user`: `docs/spec.md` is now a short summary with an index, and the detail is in 13 area files in `docs/specs/`, moved word for word, each with the decisions settled for it. `AGENTS.md` reads the summary first, then only the area files a change touches, and keeps the ones a change affects up to date in the same change. The spec passes in `docs/REVIEW.md`, the reviewer and ui-check cover the area files.
 - Design, the spec, on branch `multi-user`: `docs/spec.md` and the area files describe the product with sign-in, search and the user menu, with two new area files, `docs/specs/users.md` (U1 to U8) and `docs/specs/search.md` (F1 to F5), and R8 to R11 and S5 in `docs/specs/running.md`. The Plan's two open questions are answered: names are made from the email (U5), and the sample data shows "Sample data" as who added it (S5).
+- Plan, on branch `multi-user`: `docs/changes/multi-user/plan.md` written, in four phases (sign-in and the database, search, the user menu, deploy) and eight parts that share no file. It makes the case for four new dependencies: `alembic`, `psycopg[binary]`, `pyjwt[crypto]` and `@supabase/auth-js`. No code yet.
 
 ## Review findings
 
