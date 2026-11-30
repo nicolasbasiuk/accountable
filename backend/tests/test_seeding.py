@@ -6,10 +6,11 @@ import pytest
 from sqlalchemy import delete, func, insert, select
 
 from accountable import db, seeding
-from accountable.sample_data import sample_rows
-from accountable.tables import app_info, contacts, deals, metadata, organizations
+from accountable.sample_data import SAMPLE_DATA, sample_rows
+from accountable.tables import app_info, contacts, deals, metadata, organizations, users
 
-TABLES = [table for table in metadata.sorted_tables if table is not app_info]
+TABLES = [table for table in metadata.sorted_tables if table not in (app_info, users)]
+ALICE = {"id": "alice", "name": "Alice Moreau", "email": "alice.moreau@accountable.example"}
 
 
 def counts() -> dict[str, int]:
@@ -134,3 +135,49 @@ def test_a_reset_that_fails_leaves_the_old_data(database, monkeypatch):
         seeding.reset()
     assert counts() == before
     assert names()[-1] == "Added by hand"
+
+
+def who_added_and_changed_the_records() -> set[str | None]:
+    with db.read() as connection:
+        return {
+            who
+            for table in TABLES
+            for name in ("created_by", "updated_by")
+            if name in table.c
+            for who in connection.scalars(select(table.c[name]).distinct())
+        }
+
+
+def test_the_sample_data_was_added_and_last_changed_by_sample_data_which_has_no_email(database):
+    """S5"""
+    seeding.prepare_database()
+    assert who_added_and_changed_the_records() == {SAMPLE_DATA}
+    with db.read() as connection:
+        assert connection.execute(select(users)).mappings().all() == [
+            {"id": SAMPLE_DATA, "name": "Sample data", "email": None}
+        ]
+
+
+def test_a_reset_keeps_the_users_so_a_name_stays_on_what_they_add(database):
+    """U5, R5"""
+    seeding.prepare_database()
+    with db.write() as connection:
+        connection.execute(insert(users).values(ALICE))
+
+    seeding.reset()
+    with db.write() as connection:
+        connection.execute(insert(organizations).values(name="Added by Alice", created_by=ALICE["id"]))
+
+    with db.read() as connection:
+        assert set(connection.scalars(select(users.c.id))) == {SAMPLE_DATA, ALICE["id"]}
+        added_by = select(users.c.name).join(organizations, organizations.c.created_by == users.c.id)
+        assert connection.scalar(added_by.where(organizations.c.name == "Added by Alice")) == "Alice Moreau"
+
+
+def test_the_teammates_add_nothing_to_the_sample_data(database):
+    """S5"""
+    seeding.prepare_database()
+    with db.write() as connection:
+        connection.execute(insert(users).values(ALICE))
+    seeding.reset()
+    assert who_added_and_changed_the_records() == {SAMPLE_DATA}

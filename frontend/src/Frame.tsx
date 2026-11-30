@@ -1,10 +1,11 @@
-import { Switch } from '@base-ui/react/switch'
 import { LayoutDashboard, Users } from 'lucide-react'
 import { NavLink, Outlet, ScrollRestoration } from 'react-router'
 import { DealsIcon, OrganizationsIcon, PipelineIcon } from './icons'
-import { setMode, useMode } from './mode'
+import { UserMenu } from './menu/UserMenu'
+import { SearchBox } from './search/SearchBox'
 import { useCurrentConfig } from './shared/config'
 import { Messages } from './shared/Messages'
+import { GUTTERS } from './shared/panels'
 import { ErrorState, OutOfDate } from './shared/states'
 
 const SECTIONS = [
@@ -38,9 +39,9 @@ export function Frame() {
               </NavLink>
             ))}
           </nav>
-          <ModeSwitch />
         </aside>
         <div className="min-w-0">
+          <TopBar />
           {config.data && <OutOfDate />}
           {config.data ? <Outlet /> : config.error && <ErrorState error={config.error} />}
         </div>
@@ -50,20 +51,16 @@ export function Frame() {
   )
 }
 
-/** Turns dark mode on and off, at the foot of the sidebar on every page (G10). */
-function ModeSwitch() {
-  const mode = useMode()
+/** Over every page, in the page's own color with no line under it, so the page scrolls under it unseen (G1, Look). */
+function TopBar() {
   return (
-    <label className="mt-auto flex cursor-pointer items-center gap-3 rounded-control px-3 py-2.5 font-medium text-muted hover:text-ink">
-      Dark mode
-      <Switch.Root
-        checked={mode === 'dark'}
-        onCheckedChange={(checked) => setMode(checked ? 'dark' : 'light')}
-        className="ml-auto flex h-5 w-8.5 flex-none cursor-pointer items-center rounded-full bg-muted p-0.5 data-checked:bg-green-line"
-      >
-        <Switch.Thumb className="size-4 rounded-full bg-panel transition-transform duration-150 data-checked:translate-x-3.5" />
-      </Switch.Root>
-    </label>
+    // The controls have their own row: the menu and the search results open in the bar after it, and mustn't shift them.
+    <div role="banner" className={`sticky top-0 z-10 h-top-bar bg-page ${GUTTERS}`}>
+      <div className="flex h-full items-center justify-between gap-6">
+        <SearchBox />
+        <UserMenu />
+      </div>
+    </div>
   )
 }
 

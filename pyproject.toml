@@ -4,7 +4,10 @@ version = "0.1.0"
 description = "A sales CRM for a small business"
 requires-python = "==3.12.*"
 dependencies = [
+    "alembic>=1.20.1",
     "fastapi>=0.165.0",
+    "psycopg[binary]>=3.3.9",
+    "pyjwt[crypto]>=2.15.1",
     "sqlalchemy>=2.1.9",
     "uvicorn>=0.54.0",
 ]

@@ -1,5 +1,6 @@
 import { queryOptions, useMutation } from '@tanstack/react-query'
 import type { LinkedDeal } from '../deals/queries'
+import type { AddedAndChanged } from '../shared/AddedBy'
 import { get, patch, post } from '../shared/client'
 
 export type Status = 'lead' | 'qualified' | 'customer'
@@ -18,7 +19,7 @@ type Fields = {
 
 export type Contact = Fields & { last_activity: string | null; next_follow_up: string | null }
 
-export type ContactDetails = Fields & { deals: LinkedDeal[] }
+export type ContactDetails = Fields & AddedAndChanged & { deals: LinkedDeal[] }
 
 export const contactsQuery = queryOptions({ queryKey: ['contacts'], queryFn: () => get<Contact[]>('/contacts') })
 

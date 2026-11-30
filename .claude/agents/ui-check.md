@@ -29,7 +29,7 @@ Check the pages you're asked to. If you aren't told which, check all of them:
 | Not found | `/no-such-page` |
 | Forms | open each list's Add dialog, then close it with Cancel or Escape |
 
-Resize the browser to 1440 by 900 first. Check each page in light mode, then turn on the Dark mode switch at the foot of the sidebar and check them again. Put the mode back as you found it at the end.
+Resize the browser to 1440 by 900 first. The app opens on the sign-in screen: check it, then sign in as a teammate from its list. Check each page in light mode, then choose Dark in the menu under the initials in the top bar (Light, Dark, System) and check them again. Also check the open menu, and the search results: type a name in the search box and look at its list. Put the theme back as you found it, and sign out if you signed in, at the end.
 
 ## Screenshots
 

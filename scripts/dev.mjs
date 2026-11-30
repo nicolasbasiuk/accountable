@@ -1,5 +1,6 @@
 // npm run dev: starts the backend and the frontend together, and stops them together (R1, R3).
-import { API_PORT, Problem, WEB_PORT, checkVersions, install, isFree, main, startBackend, startFrontend, stop, waitFor } from './lib.mjs'
+// Always on the local file, with the teammates, even with Supabase's settings in the environment.
+import { API_PORT, Problem, WEB_PORT, checkVersions, install, isFree, main, startBackend, startFrontend, stop, waitFor, withoutSupabase } from './lib.mjs'
 
 const running = []
 let closing = false
@@ -41,9 +42,10 @@ await main(async () => {
 
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => void close(0))
 
-  const backend = keep('backend', startBackend(API_PORT))
+  const env = withoutSupabase(process.env)
+  const backend = keep('backend', startBackend(API_PORT, { env }))
   if (!(await ready('backend', `http://127.0.0.1:${API_PORT}/api/health`, backend))) return
-  const frontend = keep('frontend', startFrontend())
+  const frontend = keep('frontend', startFrontend({ env }))
   if (!(await ready('frontend', `http://127.0.0.1:${WEB_PORT}/`, frontend))) return
   console.log(`Accountable is running. Open http://localhost:${WEB_PORT} in your browser. Press Ctrl+C here to stop it.`)
 })

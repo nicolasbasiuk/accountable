@@ -3,9 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <script>
-      // Dark mode before anything is drawn, so a dark page never flashes light (G10). src/mode.ts uses the same key.
+      // The theme before anything is drawn, so a dark page never flashes light (G10). src/mode.ts uses the same key.
       try {
-        if (localStorage.getItem('accountable-mode') === 'dark') document.documentElement.dataset.mode = 'dark'
+        var mode = localStorage.getItem('accountable-mode')
+        var darkDevice = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (mode === 'dark' || (mode === 'system' && darkDevice)) document.documentElement.dataset.mode = 'dark'
       } catch {
         // Storage refused: light.
       }

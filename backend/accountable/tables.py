@@ -1,4 +1,4 @@
-"""The six tables. Column types are portable, for the later move to Postgres."""
+"""The tables, the same on SQLite and Postgres. The migrations make them (R10), and a test keeps the two the same."""
 
 from datetime import UTC, datetime
 
@@ -54,6 +54,20 @@ def link(target: str, when_deleted: str) -> ForeignKey:
     return ForeignKey(f"{target}.id", ondelete=when_deleted)
 
 
+def by_user(name: str) -> Column:
+    """Who added or last changed a record (U6). Blank only for a record from before there were users."""
+    return Column(name, ForeignKey("users.id"))
+
+
+# Everyone who has used the app, and Sample data, from their sign-in (U5). Never deleted, so a name stays.
+users = Table(
+    "users",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("name", String, nullable=False),
+    Column("email", String),
+)
+
 organizations = Table(
     "organizations",
     metadata,
@@ -62,6 +76,8 @@ organizations = Table(
     Column("website", String),
     Column("industry", String),
     Column("notes", Text),
+    by_user("created_by"),
+    by_user("updated_by"),
 )
 
 contacts = Table(
@@ -74,6 +90,8 @@ contacts = Table(
     Column("job_title", String),
     Column("status", String, nullable=False),
     Column("organization_id", link("organizations", "SET NULL"), index=True),
+    by_user("created_by"),
+    by_user("updated_by"),
     one_of("status", STATUSES),
 )
 
@@ -89,6 +107,8 @@ deals = Table(
     Column("probability", Integer, nullable=False),
     Column("close_date", Date, nullable=False),
     Column("position", Integer, nullable=False),
+    by_user("created_by"),
+    by_user("updated_by"),
     one_of("stage", STAGES),
     CheckConstraint(column("value") >= 0, name="value_not_negative"),
     percentage("probability"),
@@ -108,6 +128,8 @@ activities = Table(
     Column("deal_id", link("deals", "CASCADE"), index=True),
     # On a deal, who its main contact was when it was logged (A5).
     Column("deal_contact_id", link("contacts", "SET NULL"), index=True),
+    by_user("created_by"),
+    by_user("updated_by"),
     one_of("type", ACTIVITY_TYPES),
     CheckConstraint(
         or_(
@@ -134,6 +156,8 @@ stage_changes = Table(
     Column("from_close_date", Date, nullable=False),
     Column("from_position", Integer, nullable=False),
     Column("from_status", String),
+    # Who made the move (U6).
+    by_user("created_by"),
     one_of("from_stage", STAGES),
     one_of("to_stage", STAGES),
     percentage("from_probability"),

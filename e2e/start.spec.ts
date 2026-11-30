@@ -1,7 +1,7 @@
 import path from 'node:path'
 import type { ChildProcess } from 'node:child_process'
 import { ROOT, startBackend, startFrontend, stop, waitFor } from '../scripts/lib.mjs'
-import { API_PORT, api, CONSOLE, DATABASE, dialog, expect, open, panel, pickStage, rows, test, TODAY } from './support'
+import { API_PORT, api, CONSOLE, signInAs, DATABASE, dialog, expect, open, panel, pickStage, rows, test, TODAY } from './support'
 
 const SECTIONS = ['Dashboard', 'Organizations', 'Contacts', 'Deals', 'Pipeline']
 
@@ -153,6 +153,11 @@ test.describe('when the server stops', () => {
   test.afterAll(async () => {
     await stop(frontend)
     await stop(backend)
+  })
+
+  // The group's own server gives the sign-in, as the first page that loads asks it of the right one.
+  test.beforeEach(async ({ page }) => {
+    await signInAs(page, 'Alice', ports.api)
   })
 
   test('the screen says so, and Try again works once it is back', async ({ page, problems }) => {

@@ -5,6 +5,7 @@ from fastapi import APIRouter
 from pydantic import AfterValidator, AwareDatetime, BaseModel, model_validator
 
 from accountable import activities
+from accountable.auth import CurrentUser
 from accountable.errors import Invalid
 from accountable.routes.checks import EXACT, Day, RecordId, RequiredText, full_year, problem
 from accountable.tables import ACTIVITY_TYPES
@@ -50,13 +51,13 @@ class ActivityAdd(BaseModel):
 
 
 @router.post("", status_code=201)
-def add_activity(body: ActivityAdd):
-    return {"id": activities.add(body.model_dump())}
+def add_activity(body: ActivityAdd, user: CurrentUser):
+    return {"id": activities.add(body.model_dump(), user.id)}
 
 
 @router.patch("/{activity_id}")
-def edit_activity(activity_id: RecordId, body: ActivityEdit):
-    activities.edit(activity_id, body.model_dump(exclude_unset=True))
+def edit_activity(activity_id: RecordId, body: ActivityEdit, user: CurrentUser):
+    activities.edit(activity_id, body.model_dump(exclude_unset=True), user.id)
     return {"id": activity_id}
 
 

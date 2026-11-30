@@ -9,6 +9,10 @@ from accountable.stages import OPEN, USUAL_PROBABILITY
 
 SEED = "accountable-162"
 
+# Who added and last changed everything here, shown where a person's name would be (S5).
+SAMPLE_DATA = "sample-data"
+SAMPLE_DATA_USER = {"id": SAMPLE_DATA, "name": "Sample data", "email": None}
+
 DEALS_IN_STAGE = {"new": 16, "qualified": 12, "proposal": 9, "negotiation": 7, "won": 34, "lost": 18}
 LOST_FROM = ["new"] * 5 + ["qualified"] * 5 + ["proposal"] * 4 + ["negotiation"] * 4
 WON_IN_MONTH = [2, 2, 3, 2, 3, 3, 4, 2, 3, 3, 4, 3]  # The last 12 months, oldest first.
@@ -35,13 +39,18 @@ def sample_rows(today: date) -> dict[str, list[dict]]:
     changes = _stage_changes(deals)
     _set_statuses(contacts, deals, changes)
     activities = _activities(today, contacts, deals)
+    added_and_changed = ("created_by", "updated_by")
     return {
-        "organizations": organizations,
-        "contacts": contacts,
-        "deals": [_deal_row(deal) for deal in deals],
-        "stage_changes": changes,
-        "activities": activities,
+        "organizations": _by_sample_data(organizations, added_and_changed),
+        "contacts": _by_sample_data(contacts, added_and_changed),
+        "deals": _by_sample_data([_deal_row(deal) for deal in deals], added_and_changed),
+        "stage_changes": _by_sample_data(changes, ("created_by",)),
+        "activities": _by_sample_data(activities, added_and_changed),
     }
+
+
+def _by_sample_data(rows: list[dict], columns: tuple[str, ...]) -> list[dict]:
+    return [{**row, **dict.fromkeys(columns, SAMPLE_DATA)} for row in rows]
 
 
 # Days and times

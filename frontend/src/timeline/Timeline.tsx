@@ -10,7 +10,7 @@ import { HeadedPanel } from '../shared/panels'
 import { Loaded } from '../shared/states'
 import { ActivityForm, type On } from './ActivityForm'
 import { EntryIcon } from './EntryIcon'
-import { EntryRecordLink, EntryText, entryName } from './entries'
+import { EntryBy, EntryRecordLink, EntryText, entryName } from './entries'
 import { timelineQuery, useSetDone, type ActivityEntry, type Area, type Entry } from './queries'
 
 type Open = { what: 'log' } | { what: 'edit' | 'delete'; activity: ActivityEntry }
@@ -83,6 +83,7 @@ function Item({ entry, here, onEdit, onDelete }: ItemProps) {
           <time dateTime={entry.at} className="num text-xs">
             {dateTime(entry.at)}
           </time>
+          <EntryBy by={entry.by} />
           {!here && (
             <span className="block">
               <EntryRecordLink record={entry.record} />

@@ -3,7 +3,7 @@
 from sqlalchemy import Connection, Row, Select, func, insert, select, update
 from sqlalchemy import delete as delete_from
 
-from accountable import clock, db, stages, timelines
+from accountable import clock, db, stages, timelines, who
 from accountable.errors import Invalid, NotFound
 from accountable.tables import activities, contacts, deals, organizations
 
@@ -20,10 +20,11 @@ def list_all() -> list[dict]:
 
 
 def get(contact_id: int) -> dict:
-    """Their fields, organization, and the deals where they're the main contact (C2)."""
+    """Their fields, organization, who added and last changed them, and the deals where they're the main contact (C2)."""
     today = clock.today()
     with db.read() as connection:
-        contact = _contact(_row(connection, contact_id))
+        row = _row(connection, contact_id)
+        contact = {**_contact(row), **who.added_and_changed(row._mapping)}
         their_deals = connection.execute(
             select(deals).where(deals.c.contact_id == contact_id).order_by(deals.c.close_date.desc(), deals.c.id.desc())
         ).all()
@@ -43,18 +44,19 @@ def get(contact_id: int) -> dict:
     }
 
 
-def add(values: dict) -> int:
+def add(values: dict, by: str) -> int:
     with db.write() as connection:
         _check_organization(connection, values)
-        return connection.execute(insert(contacts).values(values)).inserted_primary_key[0]
+        added = connection.execute(insert(contacts).values(**values, created_by=by, updated_by=by))
+        return added.inserted_primary_key[0]
 
 
-def edit(contact_id: int, values: dict) -> None:
+def edit(contact_id: int, values: dict, by: str) -> None:
     with db.write() as connection:
         _row(connection, contact_id)
         _check_organization(connection, values)
         if values:
-            connection.execute(update(contacts).where(contacts.c.id == contact_id).values(values))
+            connection.execute(update(contacts).where(contacts.c.id == contact_id).values(**values, updated_by=by))
 
 
 def deletion(contact_id: int) -> dict:
@@ -84,7 +86,8 @@ def _with_organization() -> Select:
 
 
 def _row(connection: Connection, contact_id: int) -> Row:
-    row = connection.execute(_with_organization().where(contacts.c.id == contact_id)).first()
+    query = who.with_names(_with_organization(), contacts.c.created_by, contacts.c.updated_by)
+    row = connection.execute(query.where(contacts.c.id == contact_id)).first()
     if not row:
         raise NotFound
     return row

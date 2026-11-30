@@ -1,28 +1,31 @@
 import { useSyncExternalStore } from 'react'
 
-export type Mode = 'light' | 'dark'
+export type Mode = 'light' | 'dark' | 'system'
 
 // The script at the top of index.html reads the same key, before the page is drawn.
 const KEY = 'accountable-mode'
+const DARK_DEVICE = '(prefers-color-scheme: dark)'
 
 const listeners = new Set<() => void>()
+// The choice while the browser refuses storage, so the menu still shows it until the page closes.
+let unkept: Mode | null = null
 
-/** The chosen mode: light unless dark was chosen, also when the browser refuses storage (G10). */
+/** The chosen mode: light unless dark or system was chosen, also when the browser refuses storage (G10). */
 export function storedMode(): Mode {
   try {
-    return localStorage.getItem(KEY) === 'dark' ? 'dark' : 'light'
+    const stored = localStorage.getItem(KEY)
+    return stored === 'dark' || stored === 'system' ? stored : 'light'
   } catch {
-    return 'light'
+    return unkept ?? 'light'
   }
 }
 
-/** The mode on screen. Light is the page without a mark, so it stays exactly as it was. */
-function shownMode(): Mode {
-  return document.documentElement.dataset.mode === 'dark' ? 'dark' : 'light'
-}
+const deviceIsDark = () => window.matchMedia?.(DARK_DEVICE).matches ?? false
 
+/** Light is the page without a mark, so it stays exactly as it was. */
 function show(mode: Mode) {
-  if (mode === 'dark') document.documentElement.dataset.mode = 'dark'
+  const dark = mode === 'dark' || (mode === 'system' && deviceIsDark())
+  if (dark) document.documentElement.dataset.mode = 'dark'
   else delete document.documentElement.dataset.mode
   for (const listener of listeners) listener()
 }
@@ -31,20 +34,27 @@ function show(mode: Mode) {
 export function setMode(mode: Mode) {
   try {
     localStorage.setItem(KEY, mode)
+    unkept = null
   } catch {
-    // Not kept, but still worth showing.
+    unkept = mode
   }
   show(mode)
 }
 
-/** Switches when another tab does. Returns how to stop. */
-export function followOtherTabs(): () => void {
+/** Switches when another tab does, or when the device does while System is chosen. Returns how to stop. */
+export function followTheme(): () => void {
   const changed = (event: StorageEvent) => {
     // A null key means the storage was cleared.
     if (event.key === KEY || event.key === null) show(storedMode())
   }
+  const device = window.matchMedia?.(DARK_DEVICE)
+  const deviceChanged = () => show(storedMode())
   window.addEventListener('storage', changed)
-  return () => window.removeEventListener('storage', changed)
+  device?.addEventListener('change', deviceChanged)
+  return () => {
+    window.removeEventListener('storage', changed)
+    device?.removeEventListener('change', deviceChanged)
+  }
 }
 
 function subscribe(listener: () => void) {
@@ -52,6 +62,7 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener)
 }
 
+/** The chosen mode, which re-renders when it changes. */
 export function useMode(): Mode {
-  return useSyncExternalStore(subscribe, shownMode)
+  return useSyncExternalStore(subscribe, storedMode)
 }

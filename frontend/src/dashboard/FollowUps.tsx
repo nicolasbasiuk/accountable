@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Count } from '../shared/Count'
 import { daysBetween, due } from '../shared/format'
 import { HeadedPanel } from '../shared/panels'
-import { EntryRecordLink } from '../timeline/entries'
+import { EntryBy, EntryRecordLink } from '../timeline/entries'
 import { useFinish, type FollowUp } from './queries'
 
 /** What's overdue, then what's due in the next 14 days, soonest first (B5). */
@@ -59,6 +59,7 @@ function Item({ followUp, today }: { followUp: FollowUp; today: string }) {
       <span className="wrap-anywhere">{followUp.description}</span>
       <span className="text-sm wrap-anywhere text-muted">
         <EntryRecordLink record={followUp.record} />
+        <EntryBy by={followUp.by} />
       </span>
       <span className="justify-self-end text-right">
         <time dateTime={followUp.follow_up_on} className="num block text-xs">

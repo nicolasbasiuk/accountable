@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { AddedBy } from '../shared/AddedBy'
 import { Button } from '../shared/buttons'
 import { recordId } from '../shared/checks'
 import { stageInfo, useConfig, type Stage } from '../shared/config'
@@ -11,7 +12,7 @@ import { Loaded, NotFound } from '../shared/states'
 import { Timeline } from '../timeline/Timeline'
 import { DealForm } from './DealForm'
 import { LateTag } from './LateTag'
-import { dealQuery, type Deal } from './queries'
+import { dealQuery, type DealDetails } from './queries'
 import { STAGE_LOOKS, STAGE_ORDER } from './stages'
 
 const missing = <NotFound what="This deal no longer exists" listName="Deals" listPath="/deals" />
@@ -30,7 +31,7 @@ function Existing({ id }: { id: number }) {
   )
 }
 
-function Shown({ deal }: { deal: Deal }) {
+function Shown({ deal }: { deal: DealDetails }) {
   const config = useConfig()
   const navigate = useNavigate()
   const [open, setOpen] = useState<'edit' | 'delete' | null>(null)
@@ -84,6 +85,7 @@ function Shown({ deal }: { deal: Deal }) {
                 ],
               ]}
             />
+            <AddedBy record={deal} />
           </HeadedPanel>
         }
       >

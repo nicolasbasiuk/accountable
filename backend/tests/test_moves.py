@@ -183,7 +183,8 @@ def test_twenty_moves_at_once(sample):
     targets = ["proposal", "negotiation", "won", "lost", "new"]
     moves = [(deal_id, targets[n % len(targets)]) for n, deal_id in enumerate(cards[:20])]
     with ThreadPoolExecutor(20) as threads:
-        list(threads.map(lambda one: pipeline.move(one[0], one[1], None), moves))
+        list(threads.map(lambda one: pipeline.move(one[0], one[1], None, "alice"), moves))
     assert_numbered()
     for deal_id, stage in moves:
-        assert sample.get(f"/deals/{deal_id}")["stage"] == stage
+        saved = sample.get(f"/deals/{deal_id}")
+        assert (saved["stage"], saved["updated_by"]["id"]) == (stage, "alice")

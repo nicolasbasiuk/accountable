@@ -16,6 +16,9 @@ export function Panel({
   )
 }
 
+/** The space at the page's sides, which the top bar shares so that what's in it lines up with the page. */
+export const GUTTERS = 'pr-5 pl-2 min-[1401px]:pr-8 min-[1401px]:pl-4.5'
+
 type PageProps = {
   title: string
   heading?: ReactNode
@@ -25,12 +28,10 @@ type PageProps = {
   children: ReactNode
 }
 
-/** A heading, one main action, the content. With "fill", the content has the height of the window. */
+/** A heading, one main action, the content. With "fill", the content has the window's height under the top bar. */
 export function Page({ title, heading, under, action, fill = false, children }: PageProps) {
   return (
-    <main
-      className={`px-5 pt-6.5 pl-2 min-[1401px]:pr-8 min-[1401px]:pl-4.5 ${fill ? 'flex h-screen flex-col pb-5' : 'max-w-[1640px] pb-12'}`}
-    >
+    <main className={`${GUTTERS} pt-5 ${fill ? 'flex h-under-top-bar flex-col pb-5' : 'max-w-[1640px] pb-12'}`}>
       <title>{title === 'Dashboard' ? 'Accountable' : `${title} - Accountable`}</title>
       <header className="mb-4.5 flex min-h-11 items-start justify-between gap-6">
         <div className="min-w-0">

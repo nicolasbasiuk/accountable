@@ -63,7 +63,7 @@ export function OutOfDate() {
 
 export function NotFound({ what, listName, listPath }: { what: string; listName: string; listPath: string }) {
   return (
-    <main className="grid min-h-screen place-items-center p-8 text-center">
+    <main className="grid min-h-under-top-bar place-items-center p-8 text-center">
       <title>Not found - Accountable</title>
       <div className="flex flex-col items-center gap-3">
         <h1 className="text-2xl font-semibold tracking-[-0.02em]">{what}</h1>

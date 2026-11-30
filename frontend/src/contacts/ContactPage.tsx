@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { DealForm } from '../deals/DealForm'
 import { LinkedDeals } from '../deals/LinkedDeals'
+import { AddedBy } from '../shared/AddedBy'
 import { Button } from '../shared/buttons'
 import { recordId } from '../shared/checks'
 import { ConfirmDelete } from '../shared/ConfirmDelete'
@@ -73,6 +74,7 @@ function Shown({ contact }: { contact: ContactDetails }) {
                   ],
                 ]}
               />
+              <AddedBy record={contact} />
             </HeadedPanel>
             <LinkedDeals deals={contact.deals} onAdd={() => setOpen('deal')} />
           </>

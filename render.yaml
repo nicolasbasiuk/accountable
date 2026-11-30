@@ -1,0 +1,24 @@
+# Accountable on Render (R9): one web service, which serves the built app and the API, against Supabase.
+# It follows the branch its Blueprint was made from. After the merge, that branch is switched to main.
+services:
+  - type: web
+    name: accountable
+    runtime: python
+    plan: free
+    region: frankfurt # Nearest the Supabase project, as every query crosses between the two. It can't change later.
+    buildCommand: node scripts/build.mjs
+    startCommand: uv run --no-sync uvicorn accountable.main:app --app-dir backend --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.12
+      - key: TZ
+        value: Europe/Warsaw # So today (G8) changes at midnight in Warsaw, as it does on this computer.
+      # Entered in Render's dashboard, never written here.
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

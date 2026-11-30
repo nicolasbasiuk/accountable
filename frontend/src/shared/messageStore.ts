@@ -44,3 +44,9 @@ function add(text: string, undo?: () => void): string {
   })
   return id
 }
+
+/** Closes every message, so the next person to sign in here sees none of the last one's (U4). */
+export function closeAllMessages(): void {
+  messages.close()
+  undoOfMoves.clear()
+}

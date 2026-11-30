@@ -25,6 +25,8 @@ Run `npm run check` before you finish a piece of work. If it fails, find the roo
 
 A pre-commit hook in `lefthook.yml` formats the staged files, then runs lint, types and gitleaks. If it fails, fix the cause. Never commit with `--no-verify`.
 
+`npm start` changes the team's real database, so never run it in a test or a check, and never with the real `.env`.
+
 ## Mistakes made twice
 
 Each one has come up in more than one review, numbered as in `docs/STATUS.md`.

@@ -7,7 +7,8 @@ export const CARD_MOVE = ['card move']
 export function createQueryClient(): QueryClient {
   const client: QueryClient = new QueryClient({
     defaultOptions: {
-      // The server is on this computer, so being offline makes no difference.
+      // The server may be on another computer, but a request is never held back for being offline, and never retried:
+      // a 401 would only be refused again, and the sign-in screen takes over (U3).
       queries: { networkMode: 'always', retry: false },
       mutations: { networkMode: 'always' },
     },

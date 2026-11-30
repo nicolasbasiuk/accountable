@@ -8,9 +8,15 @@ from accountable.errors import Invalid, NotFound
 from accountable.tables import activities, contacts, deals
 
 
-def add(values: dict) -> int:
+def add(values: dict, by: str) -> int:
     """Logged on a contact or a deal. On a deal, it remembers the main contact (A5)."""
-    values = {**values, "happened_at": values.get("happened_at") or clock.now(), "done": False}
+    values = {
+        **values,
+        "happened_at": values.get("happened_at") or clock.now(),
+        "done": False,
+        "created_by": by,
+        "updated_by": by,
+    }
     _check_time(values)
     with db.write() as connection:
         if values.get("deal_id"):
@@ -21,9 +27,10 @@ def add(values: dict) -> int:
         return connection.execute(insert(activities).values(values)).inserted_primary_key[0]
 
 
-def edit(activity_id: int, values: dict) -> None:
-    values = dict(values)
+def edit(activity_id: int, values: dict, by: str) -> None:
+    """An edit, or marking a follow-up done or not done (A2, A3)."""
     _check_time(values)
+    values = {**values, "updated_by": by} if values else {}
     with db.write() as connection:
         activity = _row(connection, activity_id)
         if not values.get("follow_up_on", activity.follow_up_on):

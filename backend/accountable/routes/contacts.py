@@ -5,6 +5,7 @@ from fastapi import APIRouter
 from pydantic import AfterValidator, BaseModel
 
 from accountable import contacts, timelines
+from accountable.auth import CurrentUser
 from accountable.routes.checks import EXACT, OptionalText, RecordId, RequiredText, problem
 from accountable.tables import STATUSES
 
@@ -37,8 +38,8 @@ def list_contacts():
 
 
 @router.post("", status_code=201)
-def add_contact(body: ContactAdd):
-    return {"id": contacts.add(body.model_dump())}
+def add_contact(body: ContactAdd, user: CurrentUser):
+    return {"id": contacts.add(body.model_dump(), user.id)}
 
 
 @router.get("/{contact_id}")
@@ -47,8 +48,8 @@ def get_contact(contact_id: RecordId):
 
 
 @router.patch("/{contact_id}")
-def edit_contact(contact_id: RecordId, body: ContactEdit):
-    contacts.edit(contact_id, body.model_dump(exclude_unset=True))
+def edit_contact(contact_id: RecordId, body: ContactEdit, user: CurrentUser):
+    contacts.edit(contact_id, body.model_dump(exclude_unset=True), user.id)
     return {"id": contact_id}
 
 

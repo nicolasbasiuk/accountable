@@ -1,4 +1,4 @@
-// What the three commands share. Node built-ins only, because the packages may not be installed yet.
+// What the commands share. Node built-ins only, because the packages may not be installed yet.
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -14,6 +14,16 @@ export const API_PORT = Number(process.env.ACCOUNTABLE_API_PORT ?? 8000)
 const WINDOWS = process.platform === 'win32'
 const OLDEST_NODE = 24
 const STOP_SECONDS = 5
+const VITE = path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js')
+
+/** The settings that lead to Supabase, which only npm start reads (R8). */
+export const SUPABASE_SETTINGS = ['DATABASE_URL', 'SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY']
+
+/** An environment without Supabase's settings, so a command can't reach the team's real data even by accident (R1, R5, R7). */
+export function withoutSupabase(env) {
+  // In any case, as Windows reads them that way.
+  return Object.fromEntries(Object.entries(env).filter(([name]) => !SUPABASE_SETTINGS.includes(name.toUpperCase())))
+}
 
 /** A problem the person can understand, shown without a stack trace. */
 export class Problem extends Error {}
@@ -134,9 +144,20 @@ export const startBackend = (port, options) =>
   ], options)
 
 export const startFrontend = (options) =>
-  start(process.execPath, [path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js'), '--clearScreen', 'false', '--logLevel', 'warn'], {
+  start(process.execPath, [VITE, '--clearScreen', 'false', '--logLevel', 'warn'], {
     cwd: path.join(ROOT, 'frontend'), ...options,
   })
+
+/** Builds the frontend into frontend/dist, which FastAPI serves under npm start and on Render (R8, R9). */
+export function build() {
+  console.log('Building the frontend.')
+  const { status } = spawnSync(process.execPath, [VITE, 'build', '--logLevel', 'error'], {
+    cwd: path.join(ROOT, 'frontend'),
+    env: withoutSupabase(process.env), // So the built files can never hold the settings.
+    stdio: 'inherit',
+  })
+  if (status !== 0) throw new Problem("The frontend couldn't be built. The reason is above.")
+}
 
 const hasEnded = (child) => child.exitCode !== null || child.signalCode !== null
 

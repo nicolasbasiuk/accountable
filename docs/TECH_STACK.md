@@ -3,15 +3,16 @@ This project will use the following high level technical stack:
 1. Node.js 26, the current LTS (24 or later works) / TypeScript for the frontend, using React and Vite, in `frontend/`
 2. Python 3.12 for the backend using uv, with FastAPI, in `backend/`, with `pyproject.toml` and `uv.lock` at the repo root
 
-The frontend gets its data from the backend's JSON API. The backend keeps the data in a local SQLite database file, using SQLAlchemy Core with no raw SQL, and fills it with the sample data when the database is new.
+The frontend gets its data from the backend's JSON API. The backend keeps the data in a local SQLite database file, or in Postgres on Supabase, using SQLAlchemy Core with no raw SQL, and fills it with the sample data when the database is new. Alembic migrations make the tables on both, with psycopg as the Postgres driver. Supabase Auth signs people in: the frontend uses `@supabase/auth-js`, and the backend checks the token with PyJWT.
 
 Prefer popular, well-supported libraries to custom code, such as for the data tables, the charts and the drag-and-drop pipeline. Don't hand-roll what a mature library does well.
 
-For now it runs locally. Later, Supabase will provide sign-in and the database, and the app will be deployed to Render.
+It runs in two ways. `npm run dev` runs locally on SQLite, with made-up teammates to sign in as, and never touches Supabase. `npm start` builds the app and runs it against Supabase, as Render does. Supabase (Postgres and Auth) and Render are in use.
 
 Commands are npm scripts in a `package.json` at the repo root, with `frontend/` as an npm workspace, so they work the same on Mac, Linux and Windows:
 
 - `npm run dev` starts the backend and the frontend together
+- `npm start` builds the app and runs it against Supabase, with the settings in `.env`
 - `npm test` runs all the tests and fails if any test fails
 - `npm run seed` resets the database to the sample data
 - `npm run check` runs the checks below, then `npm test`, and fails if any fails. `npm run check:quick` leaves out the end-to-end tests

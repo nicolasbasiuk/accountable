@@ -5,6 +5,7 @@ import { ContactForm } from '../contacts/ContactForm'
 import { StatusName } from '../contacts/StatusName'
 import { DealForm } from '../deals/DealForm'
 import { LinkedDeals } from '../deals/LinkedDeals'
+import { AddedBy } from '../shared/AddedBy'
 import { Button } from '../shared/buttons'
 import { recordId } from '../shared/checks'
 import { ConfirmDelete } from '../shared/ConfirmDelete'
@@ -71,6 +72,7 @@ function Shown({ organization }: { organization: OrganizationDetails }) {
                   ['Notes', organization.notes && <span className="whitespace-pre-line">{organization.notes}</span>],
                 ]}
               />
+              <AddedBy record={organization} />
             </HeadedPanel>
             <HeadedPanel heading="Contacts" action={<Button onClick={() => setOpen('contact')}>Add contact</Button>}>
               {contacts.length === 0 && <p className="mt-2 text-muted">The people who work here go here.</p>}

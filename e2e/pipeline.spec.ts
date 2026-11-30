@@ -4,6 +4,9 @@ import { API_PORT, api, CONSOLE, dialog, expect, open, panel, rows, search, test
 type Card = { id: number; name: string; organization: string | null; value: number; probability: number; close_date: string; days_late: number }
 type Board = { count: number; value: number; expected: number; columns: { stage: string; count: number; value: number; expected: number; cards: Card[] }[] }
 type Deal = { id: number; stage: string; probability: number; close_date: string; contact: { id: number; name: string } | null }
+type Person = { id: string; name: string }
+/** A deal on its own page, with who added and last changed it (U6). */
+type DealDetails = Deal & { created_by: Person | null; updated_by: Person | null }
 
 const NAMES = ['New', 'Qualified', 'Proposal', 'Negotiation', 'Won', 'Lost']
 
@@ -239,6 +242,7 @@ test('Undo after Won puts everything back', async ({ page }) => {
   const statusBefore = contacts.find(({ id }) => id === deal.contact!.id)!.status
   await openBoard(page)
   const [boardBefore, timelineBefore, orderBefore] = [await board(page), await api<unknown[]>(page, `/deals/${deal.id}/timeline`), await shownIds(page, 'Qualified')]
+  const addedBy = (await api<DealDetails>(page, `/deals/${deal.id}`)).created_by
 
   const answered = saved(page)
   await dragAbove(page, deal.id, (await savedIds(page, 'Won'))[1]!)
@@ -252,7 +256,11 @@ test('Undo after Won puts everything back', async ({ page }) => {
   expect(await board(page)).toEqual(boardBefore)
   expect(await api<unknown[]>(page, `/deals/${deal.id}/timeline`)).toEqual(timelineBefore)
   expect((await api<{ status: string }>(page, `/contacts/${deal.contact!.id}`)).status).toBe(statusBefore)
-  expect(await api<Deal>(page, `/deals/${deal.id}`)).toEqual(deal)
+  // Undo is a change by whoever undid it (U6).
+  const { created_by, updated_by, ...after } = await api<DealDetails>(page, `/deals/${deal.id}`)
+  expect(after).toEqual(deal)
+  expect(created_by).toEqual(addedBy)
+  expect(updated_by).toEqual({ id: 'alice', name: 'Alice Moreau' })
 })
 
 test('the Undo message goes after 10 seconds, and stays while pointed at or focused', async ({ page }) => {

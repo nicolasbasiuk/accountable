@@ -1,10 +1,12 @@
-"""Timelines: the activities and changes of stage of a deal, a contact, an organization or everything (A4 to A8)."""
+"""Timelines: the activities and changes of stage of a deal, a contact, an organization or everything (A4 to A8).
+
+Each entry names who added the activity, or who made the move (U6), for the dashboard too (B5, B6)."""
 
 from datetime import date, datetime
 
 from sqlalchemy import ColumnElement, Connection, Select, func, or_, select, true, union_all
 
-from accountable import clock, db
+from accountable import clock, db, who
 from accountable.errors import NotFound
 from accountable.tables import activities, contacts, deals, organizations, stage_changes
 
@@ -104,7 +106,7 @@ def _entries(
 
 def _activities(which: ColumnElement) -> Select:
     organization_id = func.coalesce(deals.c.organization_id, contacts.c.organization_id)
-    return (
+    query = (
         select(
             activities,
             deals.c.name.label("deal_name"),
@@ -115,12 +117,12 @@ def _activities(which: ColumnElement) -> Select:
         .outerjoin(deals, deals.c.id == activities.c.deal_id)
         .outerjoin(contacts, contacts.c.id == activities.c.contact_id)
         .outerjoin(organizations, organizations.c.id == organization_id)
-        .where(which)
     )
+    return who.with_names(query, activities.c.created_by).where(which)
 
 
 def _changes(which: ColumnElement) -> Select:
-    return (
+    query = (
         select(
             stage_changes,
             deals.c.name.label("deal_name"),
@@ -129,8 +131,8 @@ def _changes(which: ColumnElement) -> Select:
         )
         .join(deals, deals.c.id == stage_changes.c.deal_id)
         .outerjoin(organizations, organizations.c.id == deals.c.organization_id)
-        .where(which)
     )
+    return who.with_names(query, stage_changes.c.created_by).where(which)
 
 
 def _activity_entry(row) -> dict:
@@ -145,6 +147,7 @@ def _activity_entry(row) -> dict:
         "from_stage": None,
         "to_stage": None,
         "record": _record(row, "deal") if row["deal_id"] else _record(row, "contact"),
+        "by": who.named(row, "created_by"),
     }
 
 
@@ -160,6 +163,7 @@ def _change_entry(row) -> dict:
         "from_stage": row["from_stage"],
         "to_stage": row["to_stage"],
         "record": _record(row, "deal"),
+        "by": who.named(row, "created_by"),
     }
 
 

@@ -1,18 +1,20 @@
 import { queryOptions, useMutation } from '@tanstack/react-query'
 import type { Status } from '../contacts/queries'
 import type { LinkedDeal } from '../deals/queries'
+import type { AddedAndChanged } from '../shared/AddedBy'
 import { get, patch, post } from '../shared/client'
 
 type Fields = { id: number; name: string; website: string | null; industry: string | null; notes: string | null }
 
 export type Organization = Fields & { contacts: number; open_deals: number; open_value: number }
 
-export type OrganizationDetails = Fields & {
-  open_value: number
-  value_won: number
-  contacts: { id: number; name: string; job_title: string | null; status: Status }[]
-  deals: LinkedDeal[]
-}
+export type OrganizationDetails = Fields &
+  AddedAndChanged & {
+    open_value: number
+    value_won: number
+    contacts: { id: number; name: string; job_title: string | null; status: Status }[]
+    deals: LinkedDeal[]
+  }
 
 export const organizationsQuery = queryOptions({
   queryKey: ['organizations'],

@@ -6,6 +6,12 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 
+class SignedOut(Exception):
+    """No sign-in, or one that's been refused or has ended (U1, U3)."""
+
+    message = "Sign in to continue."
+
+
 class NotFound(Exception):
     message = "This record doesn't exist. It may have been deleted."
 
@@ -27,6 +33,7 @@ class Invalid(Exception):
 
 
 def add_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(SignedOut, lambda _request, error: _answer(401, error.message))
     app.add_exception_handler(NotFound, lambda _request, error: _answer(404, error.message))
     app.add_exception_handler(Conflict, lambda _request, error: _answer(409, error.message))
     app.add_exception_handler(Invalid, lambda _request, error: _answer(422, error.message, error.fields))
@@ -36,7 +43,9 @@ def add_handlers(app: FastAPI) -> None:
 
 
 def _answer(status: int, message: str, fields: dict[str, str] | None = None) -> JSONResponse:
-    return JSONResponse({"message": message, "fields": fields or {}}, status_code=status)
+    # Said here too, since a failure on the server is answered outside main.py's middleware that says it.
+    headers = {"Cache-Control": "no-store"}
+    return JSONResponse({"message": message, "fields": fields or {}}, status_code=status, headers=headers)
 
 
 def _failed_checks(_request: Request, error: RequestValidationError) -> JSONResponse:

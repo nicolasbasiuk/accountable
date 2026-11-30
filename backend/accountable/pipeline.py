@@ -54,7 +54,7 @@ def _totals(cards: list[dict]) -> dict:
     }
 
 
-def move(deal_id: int, stage: str, before_id: int | None) -> dict | None:
+def move(deal_id: int, stage: str, before_id: int | None, by: str) -> dict | None:
     """Puts a deal above another card, or at the end of a column. Returns the change of stage, if there was one."""
     with db.write() as connection:
         deal = _deal(connection, deal_id)
@@ -64,11 +64,12 @@ def move(deal_id: int, stage: str, before_id: int | None) -> dict | None:
         place = len(column) if before_id is None else column.index(before_id)
         if stage == deal.stage:
             _number(connection, _with(column, deal_id, place))
+            connection.execute(update(deals).where(deals.c.id == deal_id).values(updated_by=by))
             return None
-        return change_stage(connection, deal, stage, {}, place)
+        return change_stage(connection, deal, stage, {}, place, by)
 
 
-def change_stage(connection: Connection, deal: Row, to_stage: str, edits: dict, place: int) -> dict:
+def change_stage(connection: Connection, deal: Row, to_stage: str, edits: dict, place: int, by: str) -> dict:
     """Everything that happens when a deal's stage changes (D4). Used by edits and moves."""
     other_edits = {name: value for name, value in edits.items() if name not in ("probability", "close_date")}
     if other_edits:
@@ -83,6 +84,7 @@ def change_stage(connection: Connection, deal: Row, to_stage: str, edits: dict, 
             stage=to_stage,
             probability=stages.probability_for(to_stage, edits.get("probability")),
             close_date=given_date,
+            updated_by=by,
         )
     )
     change = {
@@ -94,7 +96,8 @@ def change_stage(connection: Connection, deal: Row, to_stage: str, edits: dict, 
         "from_probability": deal.probability,
         "from_close_date": deal.close_date,
         "from_position": deal.position,
-        "from_status": make_customer(connection, contact_id) if to_stage == "won" else None,
+        "from_status": make_customer(connection, contact_id, by) if to_stage == "won" else None,
+        "created_by": by,
     }
     change_id = connection.execute(insert(stage_changes).values(change)).inserted_primary_key[0]
 
@@ -104,8 +107,8 @@ def change_stage(connection: Connection, deal: Row, to_stage: str, edits: dict, 
     return {"id": change_id, "from_stage": deal.stage, "to_stage": to_stage}
 
 
-def undo(deal_id: int, stage_change_id: int) -> None:
-    """Puts back what a deal's latest change of stage changed, and removes the change (P8)."""
+def undo(deal_id: int, stage_change_id: int, by: str) -> None:
+    """Puts back what a deal's latest change of stage changed, and removes the change (P8). It's a change by whoever undid it (U6)."""
     with db.write() as connection:
         deal = _deal(connection, deal_id)
         latest = connection.execute(
@@ -117,17 +120,22 @@ def undo(deal_id: int, stage_change_id: int) -> None:
         connection.execute(
             update(deals)
             .where(deals.c.id == deal_id)
-            .values(stage=latest.from_stage, probability=latest.from_probability, close_date=latest.from_close_date)
+            .values(
+                stage=latest.from_stage,
+                probability=latest.from_probability,
+                close_date=latest.from_close_date,
+                updated_by=by,
+            )
         )
         if latest.from_status and latest.contact_id:
-            _put_status_back(connection, latest)
+            _put_status_back(connection, latest, by)
         number_column(connection, latest.to_stage)
         column = [other for other in _column(connection, latest.from_stage) if other != deal_id]
         _number(connection, _with(column, deal_id, latest.from_position))
         connection.execute(delete(stage_changes).where(stage_changes.c.id == latest.id))
 
 
-def _put_status_back(connection: Connection, win: Row) -> None:
+def _put_status_back(connection: Connection, win: Row, by: str) -> None:
     later_win = connection.execute(
         select(stage_changes)
         .where(
@@ -141,7 +149,7 @@ def _put_status_back(connection: Connection, win: Row) -> None:
         connection.execute(
             update(contacts)
             .where(contacts.c.id == win.contact_id, contacts.c.status == "customer")
-            .values(status=win.from_status)
+            .values(status=win.from_status, updated_by=by)
         )
     elif not later_win.from_status:
         # Without this win, the later one would have made them a customer, so undoing that one puts the status back.
@@ -150,21 +158,21 @@ def _put_status_back(connection: Connection, win: Row) -> None:
         )
 
 
-def add_as_won(connection: Connection, contact_id: int | None) -> None:
+def add_as_won(connection: Connection, contact_id: int | None, by: str) -> None:
     """C4. Adding a deal can't be undone, so its contact stays a customer when an earlier win is undone."""
-    make_customer(connection, contact_id)
+    make_customer(connection, contact_id, by)
     if contact_id:
         connection.execute(
             update(stage_changes).where(stage_changes.c.contact_id == contact_id).values(from_status=None)
         )
 
 
-def make_customer(connection: Connection, contact_id: int | None) -> str | None:
+def make_customer(connection: Connection, contact_id: int | None, by: str) -> str | None:
     """Makes a won deal's main contact a customer (C4). Returns their earlier status if that changed it."""
     status = connection.scalar(select(contacts.c.status).where(contacts.c.id == contact_id))
     if status in (None, "customer"):
         return None
-    connection.execute(update(contacts).where(contacts.c.id == contact_id).values(status="customer"))
+    connection.execute(update(contacts).where(contacts.c.id == contact_id).values(status="customer", updated_by=by))
     return status
 
 
@@ -202,6 +210,7 @@ def _with(column: Sequence[int], deal_id: int, place: int) -> list[int]:
 
 
 def _number(connection: Connection, column: Sequence[int]) -> None:
+    """Only the place changes: renumbering a column isn't a change by anyone to the other cards in it (U6)."""
     if column:
         connection.execute(
             update(deals).where(deals.c.id == bindparam("deal")).values(position=bindparam("place")),

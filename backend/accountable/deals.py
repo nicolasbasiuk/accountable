@@ -3,7 +3,7 @@
 from sqlalchemy import Connection, Row, Select, func, insert, select, update
 from sqlalchemy import delete as delete_from
 
-from accountable import clock, db, pipeline, stages
+from accountable import clock, db, pipeline, stages, who
 from accountable.errors import Invalid, NotFound
 from accountable.tables import activities, contacts, deals, organizations
 
@@ -15,38 +15,42 @@ def list_all() -> list[dict]:
 
 
 def get(deal_id: int) -> dict:
+    """Its fields, and who added and last changed it (D7)."""
     with db.read() as connection:
-        return _deal(_row(connection, deal_id))
+        row = _row(connection, deal_id)
+    return {**_deal(row), **who.added_and_changed(row._mapping)}
 
 
-def add(values: dict) -> int:
+def add(values: dict, by: str) -> int:
     """A new deal goes to the top of its column. Added as Won, its main contact becomes a customer (C4)."""
     stage = values["stage"]
     values = {**values, "probability": stages.probability_for(stage, values.get("probability"))}
     with db.write() as connection:
         _check_links(connection, values)
         pipeline.check_close_date(stage, values["close_date"])
-        deal_id = connection.execute(insert(deals).values(**values, position=0)).inserted_primary_key[0]
+        deal_id = connection.execute(
+            insert(deals).values(**values, position=0, created_by=by, updated_by=by)
+        ).inserted_primary_key[0]
         pipeline.put_on_top(connection, stage, deal_id)
         if stage == "won":
-            pipeline.add_as_won(connection, values.get("contact_id"))
+            pipeline.add_as_won(connection, values.get("contact_id"), by)
         return deal_id
 
 
-def edit(deal_id: int, values: dict) -> None:
+def edit(deal_id: int, values: dict, by: str) -> None:
     with db.write() as connection:
         deal = _row(connection, deal_id)
         _check_links(connection, values)
         edits = {name: value for name, value in values.items() if name != "stage"}
         stage = values.get("stage", deal.stage)
         if stage != deal.stage:
-            pipeline.change_stage(connection, deal, stage, edits, pipeline.TOP)
+            pipeline.change_stage(connection, deal, stage, edits, pipeline.TOP, by)
             return
         if stage in stages.CLOSED:
             edits.pop("probability", None)  # Fixed (D3).
         pipeline.check_close_date(stage, edits.get("close_date", deal.close_date))
         if edits:
-            connection.execute(update(deals).where(deals.c.id == deal_id).values(edits))
+            connection.execute(update(deals).where(deals.c.id == deal_id).values(**edits, updated_by=by))
 
 
 def deletion(deal_id: int) -> dict:
@@ -78,7 +82,8 @@ def _with_links() -> Select:
 
 
 def _row(connection: Connection, deal_id: int) -> Row:
-    row = connection.execute(_with_links().where(deals.c.id == deal_id)).first()
+    query = who.with_names(_with_links(), deals.c.created_by, deals.c.updated_by)
+    row = connection.execute(query.where(deals.c.id == deal_id)).first()
     if not row:
         raise NotFound
     return row

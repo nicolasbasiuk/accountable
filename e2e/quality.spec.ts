@@ -1,8 +1,38 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { API_PORT, api, dialog, expect, inDarkMode, open, panel, question, rows, search, test } from './support'
+import {
+  API_PORT,
+  CONSOLE,
+  api,
+  dialog,
+  expect,
+  inDarkMode,
+  open,
+  panel,
+  question,
+  rows,
+  search,
+  test,
+} from './support'
 
-const SCREENS = ['/', '/organizations', '/organizations/1', '/contacts', '/contacts/1', '/deals', '/deals/1', '/pipeline', '/nowhere']
+const SCREENS = [
+  '/',
+  '/organizations',
+  '/organizations/1',
+  '/contacts',
+  '/contacts/1',
+  '/deals',
+  '/deals/1',
+  '/pipeline',
+  '/nowhere',
+]
+const SIZES = [
+  [1280, 720],
+  [1440, 900],
+  [1920, 1080],
+] as const
+/** The pages as tall as the window under the top bar: the tables, the pipeline, and the ones that say there's nothing here. */
+const WINDOW_HIGH = ['/organizations', '/contacts', '/deals', '/pipeline', '/nowhere', '/deals/9999']
 
 /** Opens a screen and waits for its content, not only its heading. */
 async function openFully(page: Page, address: string) {
@@ -15,12 +45,17 @@ async function openFully(page: Page, address: string) {
 const tooWide = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll('section, td, th, article, dd, li')]
-      .filter((part) => part.scrollWidth > part.clientWidth + 1 && getComputedStyle(part).overflowX === 'visible' && getComputedStyle(part).display !== 'inline')
+      .filter(
+        (part) =>
+          part.scrollWidth > part.clientWidth + 1 &&
+          getComputedStyle(part).overflowX === 'visible' &&
+          getComputedStyle(part).display !== 'inline',
+      )
       .map((part) => `${part.tagName} ${part.textContent!.slice(0, 40)}`),
   )
 
 test.describe('sizes', () => {
-  for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]] as const) {
+  for (const [width, height] of SIZES) {
     test(`no screen scrolls sideways at ${width} by ${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height })
       for (const address of SCREENS) {
@@ -29,20 +64,65 @@ test.describe('sizes', () => {
         expect(await tooWide(page), address).toEqual([])
       }
     })
+
+    test(`a page as tall as the window doesn't scroll down at ${width} by ${height}`, async ({ page, problems }) => {
+      problems.expect(CONSOLE.notFound)
+      await page.setViewportSize({ width, height })
+      for (const address of WINDOW_HIGH) {
+        await openFully(page, address)
+        expect(await page.evaluate(() => document.documentElement.scrollHeight), address).toBe(height)
+      }
+    })
   }
 
   test('very long names and very large values stay inside', async ({ page }) => {
     const add = async (area: string, data: object) =>
-      ((await (await page.request.post(`http://127.0.0.1:${API_PORT}/api/${area}`, { data })).json()) as { id: number }).id
+      (
+        (await (
+          await page.request.post(`http://127.0.0.1:${API_PORT}/api/${area}`, {
+            data,
+          })
+        ).json()) as { id: number }
+      ).id
     const long = 'Averyveryverylongnamewithoutanyspacesinit'.repeat(4)
-    const organization_id = await add('organizations', { name: long, website: `https://${'a'.repeat(60)}.example/${'b'.repeat(80)}`, industry: long, notes: long })
-    const contact_id = await add('contacts', { name: long, email: `${'x'.repeat(50)}@${'y'.repeat(50)}.example`, phone: '0'.repeat(40), job_title: long, organization_id })
-    const deal_id = await add('deals', { name: long, value: 999_999_999_999, close_date: '2026-11-01', stage: 'negotiation', organization_id, contact_id })
-    await add('activities', { type: 'note', description: long, deal_id, follow_up_on: '2026-11-20' })
+    const organization_id = await add('organizations', {
+      name: long,
+      website: `https://${'a'.repeat(60)}.example/${'b'.repeat(80)}`,
+      industry: long,
+      notes: long,
+    })
+    const contact_id = await add('contacts', {
+      name: long,
+      email: `${'x'.repeat(50)}@${'y'.repeat(50)}.example`,
+      phone: '0'.repeat(40),
+      job_title: long,
+      organization_id,
+    })
+    const deal_id = await add('deals', {
+      name: long,
+      value: 999_999_999_999,
+      close_date: '2026-11-01',
+      stage: 'negotiation',
+      organization_id,
+      contact_id,
+    })
+    await add('activities', {
+      type: 'note',
+      description: long,
+      deal_id,
+      follow_up_on: '2026-11-20',
+    })
 
     await page.setViewportSize({ width: 1280, height: 720 })
     const records = [`/organizations/${organization_id}`, `/contacts/${contact_id}`, `/deals/${deal_id}`]
-    for (const address of ['/', '/organizations?search=avery', '/contacts?search=avery', '/deals?search=avery', '/pipeline', ...records]) {
+    for (const address of [
+      '/',
+      '/organizations?search=avery',
+      '/contacts?search=avery',
+      '/deals?search=avery',
+      '/pipeline',
+      ...records,
+    ]) {
       await openFully(page, address)
       expect(await page.evaluate(() => document.documentElement.scrollWidth), address).toBe(1280)
       expect(await tooWide(page), address).toEqual([])
@@ -61,8 +141,13 @@ test.describe('sizes', () => {
       const box = (await panel(page, name).boundingBox())!
       return box.y + box.height
     }
-    for (const name of ['Figures', 'Revenue won by month', 'Deals won by month']) expect(await bottom(name), name).toBeLessThan(900)
-    const ribbon = (await page.getByRole('group', { name: 'Funnel of the value that reached each stage' }).boundingBox())!
+    for (const name of ['Figures', 'Revenue won by month', 'Deals won by month'])
+      expect(await bottom(name), name).toBeLessThan(900)
+    const ribbon = (await page
+      .getByRole('group', {
+        name: 'Funnel of the value that reached each stage',
+      })
+      .boundingBox())!
     expect(ribbon.y).toBeLessThan(800)
   })
 
@@ -78,6 +163,66 @@ test.describe('sizes', () => {
   })
 })
 
+test.describe('the frame', () => {
+  for (const mode of ['light', 'dark'] as const) {
+    test(`in ${mode} mode, the sidebar and the top bar stay in place, and the page scrolls under the bar`, async ({
+      page,
+    }) => {
+      if (mode === 'dark') await inDarkMode(page)
+      await page.setViewportSize({ width: 1280, height: 720 })
+      await openFully(page, '/')
+      const bar = page.getByRole('banner')
+      const sidebar = page.getByRole('navigation', { name: 'Sections' })
+      const before = [await bar.boundingBox(), await sidebar.boundingBox()]
+
+      await page.evaluate(() => window.scrollTo(0, 600))
+      expect(await page.evaluate(() => window.scrollY)).toBe(600)
+      expect([await bar.boundingBox(), await sidebar.boundingBox()]).toEqual(before)
+      const { x, y, width, height } = before[0]!
+      const barOnTop = await bar.evaluate(
+        (header, point) => header.contains(document.elementFromPoint(point.x, point.y)),
+        {
+          x: x + width / 2,
+          y: y + height / 2,
+        },
+      )
+      expect(barOnTop, 'the bar is over the page').toBe(true)
+
+      // The page's own color, with no line or shadow under it (Look).
+      const look = await bar.evaluate((header) => {
+        const style = getComputedStyle(header)
+        return {
+          color: style.backgroundColor,
+          line: style.borderBottomWidth,
+          shadow: style.boxShadow,
+        }
+      })
+      const pageColor = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+      expect(look).toEqual({ color: pageColor, line: '0px', shadow: 'none' })
+    })
+  }
+})
+
+test('the initials and the search box stay where they are with the menu or the search results open', async ({
+  page,
+}) => {
+  await openFully(page, '/')
+  // By CSS, as an open list hides the rest of the page from the accessibility tree.
+  const initials = page.locator('[role=banner] button[aria-haspopup=menu]')
+  const box = page.locator('[role=banner] input[role=combobox]')
+  const closed = [await initials.boundingBox(), await box.boundingBox()]
+
+  await initials.click()
+  await expect(page.getByRole('menu')).toBeVisible()
+  expect([await initials.boundingBox(), await box.boundingBox()], 'with the menu open').toEqual(closed)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+
+  await box.fill('a')
+  await expect(page.getByRole('listbox')).toBeVisible()
+  expect([await initials.boundingBox(), await box.boundingBox()], 'with the search results open').toEqual(closed)
+})
+
 // The brand's white on Cerulean and Raspberry, which the spec accepts (Q3). Nothing else is left out.
 const ACCEPTED = ['#118ab2', '#ef476f']
 
@@ -89,7 +234,14 @@ async function checkAccessibility(page: Page, what: string, without: string[] = 
     .map(({ id, nodes }) => ({
       id,
       nodes: nodes
-        .filter(({ any }) => !(id === 'color-contrast' && any[0]?.data?.fgColor === '#ffffff' && ACCEPTED.includes(any[0]?.data?.bgColor)))
+        .filter(
+          ({ any }) =>
+            !(
+              id === 'color-contrast' &&
+              any[0]?.data?.fgColor === '#ffffff' &&
+              ACCEPTED.includes(any[0]?.data?.bgColor)
+            ),
+        )
         .map(({ html, failureSummary }) => `${html.slice(0, 200)} ${failureSummary}`),
     }))
     .filter(({ nodes }) => nodes.length)
@@ -133,7 +285,11 @@ for (const mode of ['light', 'dark'] as const) {
         await checkAccessibility(page, 'form')
         if (name === 'activity') await dialog(page).getByLabel('Happened').fill('')
         await dialog(page).getByRole('button', { name: button }).click()
-        await expect(dialog(page).getByText(/^Enter a/).first()).toBeVisible()
+        await expect(
+          dialog(page)
+            .getByText(/^Enter a/)
+            .first(),
+        ).toBeVisible()
         await checkAccessibility(page, 'form with problems')
       })
     }
@@ -157,7 +313,10 @@ for (const mode of ['light', 'dark'] as const) {
       await question(page).getByRole('button', { name: 'Discard changes' }).click()
       await expect(dialog(page)).toBeHidden()
 
-      await page.getByRole('button', { name: /^Delete/ }).first().click()
+      await page
+        .getByRole('button', { name: /^Delete/ })
+        .first()
+        .click()
       await expect(question(page).getByText("This can't be undone.")).toBeVisible()
       await checkAccessibility(page, 'delete question')
       await question(page).getByRole('button', { name: 'Delete deal' }).click()
@@ -177,17 +336,32 @@ for (const mode of ['light', 'dark'] as const) {
 
 test.describe('with the keyboard only', () => {
   /** Presses Tab until a control has the focus, checking that each stop can be seen. */
-  async function tabTo(page: Page, name: string | RegExp, role: 'button' | 'link' | 'textbox' | 'combobox' | 'checkbox' | 'radio' | 'searchbox', key = 'Tab') {
+  async function tabTo(
+    page: Page,
+    name: string | RegExp,
+    role: 'button' | 'link' | 'textbox' | 'combobox' | 'checkbox' | 'radio' | 'searchbox',
+    key = 'Tab',
+  ) {
     const target = page.getByRole(role, { name }).first()
     for (let stop = 0; stop < 150; stop += 1) {
       const seen = await page.evaluate(() => {
         const focused = document.activeElement
         if (!focused || focused === document.body || focused.hasAttribute('data-base-ui-focus-guard')) return true
         const around = [focused, focused.parentElement, focused.closest('article, label')]
-        return around.some((part) => part && getComputedStyle(part).outlineStyle !== 'none' && parseFloat(getComputedStyle(part).outlineWidth) >= 1)
+        return around.some(
+          (part) =>
+            part &&
+            getComputedStyle(part).outlineStyle !== 'none' &&
+            parseFloat(getComputedStyle(part).outlineWidth) >= 1,
+        )
       })
       expect(seen, await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 200))).toBe(true)
-      if (await target.evaluate((control) => control === document.activeElement, undefined, { timeout: 2000 }).catch(() => false)) return
+      if (
+        await target
+          .evaluate((control) => control === document.activeElement, undefined, { timeout: 2000 })
+          .catch(() => false)
+      )
+        return
       await page.keyboard.press(key)
     }
     throw new Error(`${key} never reached ${String(name)}`)
@@ -249,7 +423,12 @@ test.describe('with the keyboard only', () => {
     await tabTo(page, 'Description', 'textbox')
     await page.keyboard.type('Called by keyboard')
     for (let press = 0; press < 12; press += 1) {
-      if (await dialog(page).getByLabel('Follow up on').evaluate((field) => field === document.activeElement)) break
+      if (
+        await dialog(page)
+          .getByLabel('Follow up on')
+          .evaluate((field) => field === document.activeElement)
+      )
+        break
       await page.keyboard.press('Tab')
     }
     await page.keyboard.type('11112026') // The same, whichever of day and month comes first.
@@ -291,12 +470,19 @@ test('with reduced motion, nothing animates', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const longest = () =>
     page.evaluate(() =>
-      Math.max(0, ...document.getAnimations().map((animation) => Number(animation.effect?.getComputedTiming().duration ?? 0))),
+      Math.max(
+        0,
+        ...document.getAnimations().map((animation) => Number(animation.effect?.getComputedTiming().duration ?? 0)),
+      ),
     )
   const slow = () =>
     page.evaluate(() =>
       [...document.querySelectorAll('*')]
-        .filter((part) => [getComputedStyle(part).transitionDuration, getComputedStyle(part).animationDuration].some((text) => text.split(',').some((time) => parseFloat(time) > 0.001)))
+        .filter((part) =>
+          [getComputedStyle(part).transitionDuration, getComputedStyle(part).animationDuration].some((text) =>
+            text.split(',').some((time) => parseFloat(time) > 0.001),
+          ),
+        )
         .map((part) => part.outerHTML.slice(0, 120)),
     )
   for (const address of ['/', '/deals', '/pipeline']) {
@@ -332,7 +518,11 @@ test('empty states, after deleting everything', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Figures' })).toContainText('Revenue won this month$00 deals')
   await expect(panel(page, 'Follow-ups')).toContainText('Nothing to follow up in the next 14 days.')
   await expect(panel(page, 'Recent activity')).toContainText('What happens with your contacts and deals goes here.')
-  await expect(panel(page, 'How far deals get').getByRole('img', { name: 'New: $0, 0 deals' })).toBeVisible()
+  await expect(
+    panel(page, 'How far deals get').getByRole('img', {
+      name: 'New: $0, 0 deals',
+    }),
+  ).toBeVisible()
   await checkAccessibility(page, 'empty dashboard')
 
   for (const [address, text, button] of [

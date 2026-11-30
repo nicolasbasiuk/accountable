@@ -7,12 +7,15 @@ You need Node.js 24 or later and uv. The commands are the same on Mac, Linux and
 | Command | Does |
 |---|---|
 | `npm run dev` | Starts Accountable, installing what's missing first. Open `http://localhost:5173`. Ctrl+C stops it |
+| `npm start` | Builds the app and runs it the way Render does, against Supabase, with `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from `.env` (copy `.env.example`). Open `http://localhost:8080`, or the port in `ACCOUNTABLE_START_PORT`. It changes the team's real database. Ctrl+C stops it |
 | `npm run seed` | Saves a copy of the data, asks, then resets it to the sample data. `npm run seed -- --yes` doesn't ask |
 | `npm test` | The type check and every test, in about five minutes. Needs Google Chrome. Uses a database and ports of its own, so Accountable can be running |
 | `npm run check` | Prettier, ESLint, ruff, tsc and gitleaks, then `npm test`. Needs gitleaks: `brew install gitleaks` on a Mac, `winget install -e --id Gitleaks.Gitleaks` on Windows |
 | `npm run check:quick` | `npm run check` without the end-to-end tests, in about ten seconds |
 | `npm run format` | Fixes the formatting that `npm run check` checks |
 | `git commit` | Runs the pre-commit hook first, in a second or two: it formats the staged files, then runs lint, types and gitleaks, and stops the commit if any fail |
+
+`npm run dev`, `npm test` and `npm run seed` never read `.env`, and drop those three settings from their environment, so they keep to the local database.
 
 The data is in `data/accountable.db`, and the copies are in `data/backups/`. Git ignores both. `npm test` needs the computer to stay awake: a test fails if it sleeps halfway.
 
@@ -38,6 +41,24 @@ The data is in `data/accountable.db`, and the copies are in `data/backups/`. Git
 - Design, the spec split, on branch `multi-user`: `docs/spec.md` is now a short summary with an index, and the detail is in 13 area files in `docs/specs/`, moved word for word, each with the decisions settled for it. `AGENTS.md` reads the summary first, then only the area files a change touches, and keeps the ones a change affects up to date in the same change. The spec passes in `docs/REVIEW.md`, the reviewer and ui-check cover the area files.
 - Design, the spec, on branch `multi-user`: `docs/spec.md` and the area files describe the product with sign-in, search and the user menu, with two new area files, `docs/specs/users.md` (U1 to U8) and `docs/specs/search.md` (F1 to F5), and R8 to R11 and S5 in `docs/specs/running.md`. The Plan's two open questions are answered: names are made from the email (U5), and the sample data shows "Sample data" as who added it (S5).
 - Plan, on branch `multi-user`: `docs/changes/multi-user/plan.md` written, in four phases (sign-in and the database, search, the user menu, deploy) and eight parts that share no file. It makes the case for four new dependencies: `alembic`, `psycopg[binary]`, `pyjwt[crypto]` and `@supabase/auth-js`. No code yet.
+- Build, phase 1 of `docs/changes/multi-user/plan.md`, on branch `multi-user`: sign-in, with Supabase when `DATABASE_URL` is set and made-up teammates when it isn't; migrations with Alembic; who added and who last changed each record; the top bar, empty for now; `npm start`; `npm run build`; and `render.yaml`. `npm run check` passed, with 166 end-to-end tests. Decisions made while building:
+  - A missing setting is reported by name, never by value.
+  - AUTOINCREMENT is in the first migration, so the tests' template database is made from the app's own tables, not from the metadata.
+  - `render.yaml` has region `frankfurt` and no `branch`, and `PYTHON_VERSION` is a full 3.12 version.
+  - `npm start` keeps its host fixed at 127.0.0.1.
+  - The sidebar stays as mockup D has it, and the gap above the page heading may shrink to fit the top bar.
+  - The top bar is a `div role="banner"`.
+  - `ACCOUNTABLE_BUILT_APP` lets the backend tests ignore a built `frontend/dist`.
+  - The start checks run when uvicorn imports the app.
+- Supabase, checked by hand (R11): row-level security is on for all 8 tables with no policies, the Data API reads `[]` and a POST gets 401, sign-ups are off, the signing keys are ES256, and the project is in eu-west-1, with Render in frankfurt, the nearest region.
+- Build, phases 2 and 3 of `docs/changes/multi-user/plan.md`: search, and the user menu under the initials with Light, Dark and System. Departures from the plan:
+  - Search: Base UI's typeable combobox hides the page while its list is open (`ComboboxPopup.js:109`, `FloatingFocusManager.js:351`). The open-list axe check disables only `aria-hidden-focus`, `landmark-one-main` and `page-has-heading-one`, and a Tab then proves the hiding is gone, with a full axe pass.
+  - Search: the list and the menu render inside the top bar. `aria-expanded` is true only once the answer is in. The popup is uncontrolled, and CSS hides it until the latest text has an answer. Test 5 clicks by position.
+  - Menu: the initials are `aria-hidden`, with a visually hidden "Account menu, {name}", and choosing a theme keeps the menu open.
+  - `npm run check` passed, with 180 end-to-end, 260 Vitest and 599 pytest tests. `start.spec.ts:163` can fail once with a Vite 504 "Outdated Optimize Dep" after a new frontend dependency, and passes on a rerun.
+- Timing, checked: the slowest backend test is 0.50 seconds (`test_deletion.py::test_every_sample_record_can_be_deleted`) and the slowest frontend test 0.35 seconds (`SignInScreen.test.tsx`), so every test takes under a second.
+- ui-check, run on every page in both themes, and on the sign-in screen, the open menu and the search results, found three bugs, each fixed with a test that failed first: the initials jumped left when a popup opened, because the portals were flex items in the bar, so the search box and menu now sit in an inner row; the search placeholder was cut off by 64px of right padding, now 12px, with the hint shown only while the box is empty; and the initials circle was 40px, now 32px with a 40px hit area. The final `npm run check` passed, with 599 pytest, 260 Vitest and 182 end-to-end tests.
+- Still open for the multi-user change: Render (R9), and criterion 1 without `.env`.
 
 ## Review findings
 
@@ -98,6 +119,11 @@ From the review of `dark-mode` against `main`. None is Important. 18 is fixed; t
 - **Date fields:** while a date is being entered, the browser shows it in the computer's own order, such as 24.11.2026. Everywhere else dates read Nov 24, 2026.
 - **Contrast:** white on Cerulean and Raspberry is below 4.5, as accepted in the spec (Q3). The accessibility check leaves out only those two.
 - **Changing a table later:** there's no migration tool yet. The first change to a table needs one, or people's data won't open.
+
+## How to
+
+- **Restore the Supabase project:** a free project pauses after a week without use. Open it in the Supabase dashboard and press Restore. The app works again when it's back.
+- **After the merge:** in Render, switch the Blueprint's branch to `main` (R9). `render.yaml` has no `branch`, so Render follows the one the Blueprint was made from.
 
 ## Next
 

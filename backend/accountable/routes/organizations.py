@@ -6,6 +6,7 @@ from fastapi import APIRouter
 from pydantic import AfterValidator, BaseModel
 
 from accountable import organizations, timelines
+from accountable.auth import CurrentUser
 from accountable.routes.checks import EXACT, OptionalText, RecordId, RequiredText, problem
 
 router = APIRouter(prefix="/api/organizations")
@@ -49,8 +50,8 @@ def list_organizations():
 
 
 @router.post("", status_code=201)
-def add_organization(body: OrganizationAdd):
-    return {"id": organizations.add(body.model_dump())}
+def add_organization(body: OrganizationAdd, user: CurrentUser):
+    return {"id": organizations.add(body.model_dump(), user.id)}
 
 
 @router.get("/{organization_id}")
@@ -59,8 +60,8 @@ def get_organization(organization_id: RecordId):
 
 
 @router.patch("/{organization_id}")
-def edit_organization(organization_id: RecordId, body: OrganizationEdit):
-    organizations.edit(organization_id, body.model_dump(exclude_unset=True))
+def edit_organization(organization_id: RecordId, body: OrganizationEdit, user: CurrentUser):
+    organizations.edit(organization_id, body.model_dump(exclude_unset=True), user.id)
     return {"id": organization_id}
 
 

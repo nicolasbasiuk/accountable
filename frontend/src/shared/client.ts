@@ -1,8 +1,9 @@
 // Requests to the server, and what can go wrong with one.
+import { ended, token } from '../auth/session'
 
 export type Fields = Record<string, string>
 
-type Kind = 'unreachable' | 'notFound' | 'conflict' | 'invalid' | 'failed'
+type Kind = 'unreachable' | 'signedOut' | 'notFound' | 'conflict' | 'invalid' | 'failed'
 
 export class ApiError extends Error {
   readonly kind: Kind
@@ -15,15 +16,20 @@ export class ApiError extends Error {
   }
 }
 
-const KINDS: Record<number, Kind> = { 404: 'notFound', 409: 'conflict', 422: 'invalid' }
+const KINDS: Record<number, Kind> = { 401: 'signedOut', 404: 'notFound', 409: 'conflict', 422: 'invalid' }
 
 async function request<T>(method: string, path: string, body?: object): Promise<T> {
   let status: number
   let answer: unknown
   try {
+    const headers: Record<string, string> = {}
+    const signedIn = await token()
+    if (signedIn) headers.Authorization = `Bearer ${signedIn}`
+    if (body) headers['Content-Type'] = 'application/json'
     const response = await fetch(`/api${path}`, {
       method,
-      ...(body && { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }),
+      ...(body && { body: JSON.stringify(body) }),
+      ...(Object.keys(headers).length > 0 && { headers }),
     })
     status = response.status
     // With the server down, Vite answers in plain text, so not being JSON means the same.
@@ -32,6 +38,7 @@ async function request<T>(method: string, path: string, body?: object): Promise<
     throw new ApiError('unreachable', "The server can't be reached.")
   }
   if (status < 400) return answer as T
+  if (status === 401) ended()
   const { message, fields } = answer as { message?: string; fields?: Fields }
   throw new ApiError(KINDS[status] ?? 'failed', message ?? 'Something went wrong on the server.', fields)
 }

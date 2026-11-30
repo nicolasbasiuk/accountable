@@ -24,6 +24,10 @@ The backend owns every rule: stage changes, lateness, timelines, the funnel, the
 | Backend | FastAPI, Pydantic, SQLAlchemy Core | `TECH_STACK.md` |
 | Database | SQLite in a local file and in the tests, Postgres on Supabase under `npm start` and on Render, both through SQLAlchemy Core | The intent: tests and `npm run dev` stay offline and never touch Supabase |
 | Sign-in | Supabase Auth, email and password; made-up teammates with a local file (U8) | The intent |
+| Migrations | Alembic | One set of tables on SQLite and Postgres (R10) |
+| Postgres driver | psycopg | Connects to Supabase's session pooler |
+| Token check | PyJWT | Checks Supabase's signed token on every request |
+| Sign-in in the browser | `@supabase/auth-js` | Only Supabase Auth's client, not the whole SDK |
 | Hosting | One web service on Render's free plan: FastAPI serves the built app and the API | The intent |
 | Server data in the frontend | TanStack Query | Refetching, and undoing a failed change |
 | Pages | React Router | Addresses (G2) |
@@ -34,8 +38,6 @@ The backend owns every rule: stage changes, lateness, timelines, the funnel, the
 | Forms | React Hook Form | |
 | Styling, icons, fonts | Tailwind CSS, Lucide, Fontsource | Fonts are packages, so they work offline |
 | Colors | Tokens in `frontend/src/styles.css`, each with a light and a dark value | One place for colors, no new dependency, and nothing for either theme scattered through the screens |
-
-`docs/changes/multi-user/plan.md` chooses any new library this change needs, such as for migrations (R10) or for signing in from the browser, and makes the case for each.
 
 Checked when they were chosen:
 

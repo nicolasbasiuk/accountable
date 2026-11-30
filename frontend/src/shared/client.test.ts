@@ -48,6 +48,13 @@ test('not found, and a conflict', async () => {
   expect([isConflict(error), isNotFound(error), explain(error)]).toEqual([true, false, 'Moved.'])
 })
 
+test('a 401 is the kind signedOut, and other problems are as before', async () => {
+  answer(() => Response.json({ message: 'Sign in to continue.', fields: {} }, { status: 401 }))
+  expect(await problem(get('/deals'))).toMatchObject({ kind: 'signedOut', message: 'Sign in to continue.' })
+  answer(() => Response.json({ message: 'Gone.', fields: {} }, { status: 404 }))
+  expect(await problem(get('/deals/9'))).toMatchObject({ kind: 'notFound' })
+})
+
 test('a failure on the server', async () => {
   answer(() => Response.json({ message: 'Something went wrong on the server.', fields: {} }, { status: 500 }))
   expect(await problem(get('/deals'))).toMatchObject({ kind: 'failed' })

@@ -3,9 +3,12 @@
 from sqlalchemy import Connection, Row, func, insert, select, update
 from sqlalchemy import delete as delete_from
 
-from accountable import clock, db, stages
+from accountable import clock, db, stages, who
 from accountable.errors import NotFound
 from accountable.tables import contacts, deals, organizations
+
+# What the table and the page show of its own. Who added and last changed it is on the page only (U6).
+FIELDS = organizations.c["id", "name", "website", "industry", "notes"]
 
 
 def list_all() -> list[dict]:
@@ -17,7 +20,7 @@ def list_all() -> list[dict]:
     )
     query = (
         select(
-            organizations,
+            *FIELDS,
             func.coalesce(people.c.amount, 0).label("contacts"),
             func.coalesce(open_deals.c.amount, 0).label("open_deals"),
             func.coalesce(open_deals.c.value, 0).label("open_value"),
@@ -50,7 +53,8 @@ def get(organization_id: int) -> dict:
             .order_by(deals.c.close_date.desc(), deals.c.id.desc())
         ).all()
     return {
-        **organization._asdict(),
+        **{column.name: organization._mapping[column.name] for column in FIELDS},
+        **who.added_and_changed(organization._mapping),
         "open_value": sum(deal.value for deal in its_deals if deal.stage in stages.OPEN),
         "value_won": sum(deal.value for deal in its_deals if deal.stage == "won"),
         "contacts": [
@@ -71,16 +75,19 @@ def get(organization_id: int) -> dict:
     }
 
 
-def add(values: dict) -> int:
+def add(values: dict, by: str) -> int:
     with db.write() as connection:
-        return connection.execute(insert(organizations).values(values)).inserted_primary_key[0]
+        added = connection.execute(insert(organizations).values(**values, created_by=by, updated_by=by))
+        return added.inserted_primary_key[0]
 
 
-def edit(organization_id: int, values: dict) -> None:
+def edit(organization_id: int, values: dict, by: str) -> None:
     with db.write() as connection:
         _row(connection, organization_id)
         if values:
-            connection.execute(update(organizations).where(organizations.c.id == organization_id).values(values))
+            connection.execute(
+                update(organizations).where(organizations.c.id == organization_id).values(**values, updated_by=by)
+            )
 
 
 def deletion(organization_id: int) -> dict:
@@ -101,7 +108,8 @@ def delete(organization_id: int) -> None:
 
 
 def _row(connection: Connection, organization_id: int) -> Row:
-    row = connection.execute(select(organizations).where(organizations.c.id == organization_id)).first()
+    query = who.with_names(select(organizations), organizations.c.created_by, organizations.c.updated_by)
+    row = connection.execute(query.where(organizations.c.id == organization_id)).first()
     if not row:
         raise NotFound
     return row

@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from pydantic import AfterValidator, BaseModel
 
 from accountable import deals, timelines
+from accountable.auth import CurrentUser
 from accountable.routes.checks import EXACT, Day, RecordId, RequiredText, problem
 from accountable.stages import STAGES
 
@@ -52,8 +53,8 @@ def list_deals():
 
 
 @router.post("", status_code=201)
-def add_deal(body: DealAdd):
-    return {"id": deals.add(body.model_dump())}
+def add_deal(body: DealAdd, user: CurrentUser):
+    return {"id": deals.add(body.model_dump(), user.id)}
 
 
 @router.get("/{deal_id}")
@@ -62,8 +63,8 @@ def get_deal(deal_id: RecordId):
 
 
 @router.patch("/{deal_id}")
-def edit_deal(deal_id: RecordId, body: DealEdit):
-    deals.edit(deal_id, body.model_dump(exclude_unset=True))
+def edit_deal(deal_id: RecordId, body: DealEdit, user: CurrentUser):
+    deals.edit(deal_id, body.model_dump(exclude_unset=True), user.id)
     return {"id": deal_id}
 
 

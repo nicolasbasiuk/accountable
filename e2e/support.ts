@@ -1,4 +1,4 @@
-import { expect, test as base, type Locator, type Page } from '@playwright/test'
+import { expect, request as playwrightRequest, test as base, type Locator, type Page } from '@playwright/test'
 import { spawnSync } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import os from 'node:os'
@@ -44,12 +44,88 @@ export const CONSOLE = {
   notFound: /status of 404/,
   conflict: /status of 409/,
   failedSave: /status of 500|net::ERR_FAILED/,
+  signedOut: /status of 401/,
   unreachable: /status of 50[02]|net::ERR_FAILED|net::ERR_CONNECTION_REFUSED/, // 500 or 502, by Vite's version.
 }
 
 type Problems = { expect: (pattern: RegExp) => void }
 
-export const test = base.extend<{ freshData: void; problems: Problems }>({
+/** Where the app keeps a made-up teammate's sign-in (U8), as in `frontend/src/auth/session.ts`. */
+const TEAMMATE_KEY = 'accountable-teammate'
+/** Marks that this browser has been signed in once, so signing out later isn't undone by the next page (U4). */
+const SIGNED_IN_ONCE = 'accountable-tests-signed-in'
+
+/** The teammate's id from a first name, such as Alice. */
+const teammateId = (name: string) => name.toLowerCase()
+
+/** The made-up teammate's sign-in, as the server gives it (U8). */
+async function teammateToken(page: Page, name: string, apiPort = API_PORT): Promise<string> {
+  const answer = await page.request.post(`http://127.0.0.1:${apiPort}/api/teammates/${teammateId(name)}/sign-in`, { data: {} })
+  expect(answer.ok(), `signing in as ${name}`).toBe(true)
+  return ((await answer.json()) as { token: string }).token
+}
+
+/**
+ * Signs the browser in as a teammate, for this page and the next ones it opens, on any address the tests use.
+ * Goes through the server at apiPort, which is the tests' own unless the test runs another.
+ */
+export async function signInAs(page: Page, name: string, apiPort = API_PORT) {
+  const token = await teammateToken(page, name, apiPort)
+  await page.context().addInitScript(
+    ({ key, once, value }) => {
+      if (location.protocol.startsWith('http')) {
+        localStorage.setItem(key, value)
+        localStorage.setItem(once, 'yes')
+      }
+    },
+    { key: TEAMMATE_KEY, once: SIGNED_IN_ONCE, value: token },
+  )
+  if (page.url().startsWith('http')) {
+    await page.evaluate(({ key, value }) => localStorage.setItem(key, value), { key: TEAMMATE_KEY, value: token })
+    await page.reload()
+  }
+}
+
+/** The token that the browser holds as the signed in teammate. */
+const tokenOf = (name: string) => `teammate:${teammateId(name)}`
+
+export const test = base.extend<{ freshData: void; problems: Problems; signedOut: boolean; signedIn: void }>({
+  /** Set to true with test.use to start signed out (U1). */
+  signedOut: [false, { option: true }],
+
+  // So the tests' own requests to the server, such as page.request, are signed in as Alice too. The browser's
+  // requests are not given the header: they carry the token the app itself holds, which is what a test checks.
+  page: async ({ page, signedOut }, use) => {
+    const own = await playwrightRequest.newContext(signedOut ? {} : { extraHTTPHeaders: { Authorization: `Bearer ${tokenOf('alice')}` } })
+    Object.defineProperty(page, 'request', { value: own })
+    await use(page)
+    await own.dispose()
+  },
+
+  // Signs in as Alice before the page loads, once for each browser (U1, U8).
+  signedIn: [
+    async ({ context, signedOut }, use) => {
+      if (!signedOut) {
+        await context.addInitScript(
+          ({ key, once, value }) => {
+            if (!location.protocol.startsWith('http')) return
+            try {
+              if (localStorage.getItem(once) === null) {
+                localStorage.setItem(once, 'yes')
+                localStorage.setItem(key, value)
+              }
+            } catch {
+              // No storage, so no sign-in to keep.
+            }
+          },
+          { key: TEAMMATE_KEY, once: SIGNED_IN_ONCE, value: tokenOf('alice') },
+        )
+      }
+      await use()
+    },
+    { auto: true },
+  ],
+
   freshData: [
     async ({}, use) => {
       const { status, stdout, stderr } = seed('--yes')
@@ -85,8 +161,10 @@ export { expect }
 // What the specs share
 
 /** The server's own answer, to compare with what a screen shows. */
-export async function api<T>(page: Page, address: string): Promise<T> {
-  const answer = await page.request.get(`http://127.0.0.1:${API_PORT}/api${address}`)
+export async function api<T>(page: Page, address: string, as = 'alice'): Promise<T> {
+  const answer = await page.request.get(`http://127.0.0.1:${API_PORT}/api${address}`, {
+    headers: { Authorization: `Bearer ${tokenOf(as)}` },
+  })
   expect(answer.ok(), `GET ${address}`).toBe(true)
   return (await answer.json()) as T
 }
@@ -109,7 +187,8 @@ export async function column(page: Page, heading: string): Promise<string[]> {
   return (await page.locator(`tbody tr td:nth-child(${index + 1})`).allInnerTexts()).map((text) => text.trim())
 }
 
-export const search = (page: Page) => page.getByRole('searchbox')
+/** The table's search box. The top bar has one too. */
+export const search = (page: Page) => page.getByRole('main').getByRole('searchbox')
 /** A form. Messages are dialogs too, for screen readers. */
 export const dialog = (page: Page) => page.getByRole('dialog').filter({ has: page.locator('form') })
 export const question = (page: Page) => page.getByRole('alertdialog')
@@ -141,8 +220,6 @@ export async function inDarkMode(page: Page) {
 
 /** The mode the page shows. */
 export const shownMode = (page: Page) => page.evaluate(() => document.documentElement.dataset.mode ?? 'light')
-
-export const modeSwitch = (page: Page) => page.getByRole('switch', { name: 'Dark mode' })
 
 /** The panel with a heading, such as "Deals" on an organization's page. */
 export const panel = (page: Page, heading: string) => page.getByRole('region', { name: heading, exact: true })

@@ -1,5 +1,6 @@
 import { queryOptions, useMutation } from '@tanstack/react-query'
 import type { Link } from '../contacts/queries'
+import type { Person } from '../shared/AddedBy'
 import { explain, get, patch, post } from '../shared/client'
 import type { Stage } from '../shared/config'
 import { showProblem } from '../shared/messageStore'
@@ -18,6 +19,8 @@ export type ActivityEntry = {
   follow_up_on: string | null
   done: boolean
   record: EntryRecord
+  /** Who added it (U6). */
+  by: Person | null
 }
 
 export type StageChangeEntry = {
@@ -27,6 +30,8 @@ export type StageChangeEntry = {
   from_stage: Stage
   to_stage: Stage
   record: EntryRecord
+  /** Who made the move (U6). */
+  by: Person | null
 }
 
 export type Entry = ActivityEntry | StageChangeEntry

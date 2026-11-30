@@ -66,3 +66,14 @@ def test_with_no_terminal_and_no_flag_it_fails(monkeypatch, database):
         seed.main([])
     assert error.value.code not in (0, None)
     assert amount() == 25
+
+
+def test_with_database_url_set_it_refuses_and_changes_nothing(monkeypatch, database):
+    """R5: it only ever changes the local file, never Supabase."""
+    with monkeypatch.context() as patch:
+        patch.setenv("DATABASE_URL", "postgresql://postgres@db.supabase.example:5432/postgres")
+        with pytest.raises(SystemExit) as error:
+            seed.main(["--yes"])
+    assert error.value.code not in (0, None)
+    assert amount() == 25
+    assert copies(database) == []

@@ -5,10 +5,11 @@ from datetime import date, datetime, time, timedelta
 import pytest
 
 from accountable import clock, seeding
-from accountable.sample_data import sample_rows
+from accountable.sample_data import SAMPLE_DATA, sample_rows
 from accountable.stages import CLOSED, OPEN, STAGES, shown_on_board
 
 TODAY = date(2026, 11, 24)
+WHO = ("created_by", "updated_by")
 AWKWARD_DAYS = [
     date(2026, 1, 1),
     date(2026, 2, 28),
@@ -144,3 +145,10 @@ def test_loads_on_every_day(day, monkeypatch):
     monkeypatch.setenv("ACCOUNTABLE_TODAY", day.isoformat())
     seeding.prepare_database()
     assert clock.today() == day
+
+
+def test_every_row_was_added_and_last_changed_by_sample_data(rows, day):
+    """S5"""
+    for name, table_rows in rows.items():
+        expected = {"created_by": SAMPLE_DATA} if name == "stage_changes" else dict.fromkeys(WHO, SAMPLE_DATA)
+        assert all({key: row[key] for key in WHO if key in row} == expected for row in table_rows)

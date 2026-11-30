@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { ROOT, accountableIsRunning, checkVersions, install, main } from './lib.mjs'
+import { ROOT, accountableIsRunning, checkVersions, install, main, withoutSupabase } from './lib.mjs'
 
 const bin = (...parts) => path.join(ROOT, 'node_modules', ...parts)
 const tsc = bin('typescript', 'bin', 'tsc')
@@ -30,10 +30,10 @@ await main(async () => {
   await install()
   const before = fingerprint()
 
-  // The tests refuse to run on any database that isn't in a folder like this one (R7).
+  // The tests refuse to run on any database that isn't in a folder like this one, and never get Supabase's settings (R7).
   const folder = mkdtempSync(path.join(os.tmpdir(), 'accountable-tests-'))
   const env = {
-    ...process.env,
+    ...withoutSupabase(process.env),
     ACCOUNTABLE_DB: path.join(folder, 'accountable.db'),
     ACCOUNTABLE_VITE_CACHE: bin('.vite-tests'),
   }

@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from accountable import organizations
-from accountable.main import app
+from accountable.main import app, create_app
 
 
 @pytest.mark.parametrize("host", ["localhost", "127.0.0.1", "localhost:5173", "127.0.0.1:8000"])
@@ -52,7 +52,7 @@ def test_a_change_not_sent_as_json_is_refused(api, content_type):
 def test_every_post_needs_a_body():
     """Without one, there'd be no JSON for another site's page to fail to send."""
     posts = {path: methods["post"] for path, methods in app.openapi()["paths"].items() if "post" in methods}
-    assert len(posts) == 6
+    assert len(posts) == 7
     assert all(post["requestBody"]["required"] for post in posts.values())
 
 
@@ -87,6 +87,59 @@ def test_a_failure_on_the_server_says_so_without_details(api, monkeypatch):
         raise RuntimeError("secret detail")
 
     monkeypatch.setattr(organizations, "list_all", broken)
-    answer = TestClient(app, base_url="http://localhost", raise_server_exceptions=False).get("/api/organizations")
+    client = TestClient(app, base_url="http://localhost", headers=api.client.headers, raise_server_exceptions=False)
+    answer = client.get("/api/organizations")
     assert answer.status_code == 500
     assert answer.json() == {"message": "Something went wrong on the server.", "fields": {}}
+
+
+RENDER = "accountable.onrender.com"
+
+
+@pytest.mark.parametrize(("against_supabase", "allowed"), [(True, True), (False, False)])
+def test_renders_host_name_only_against_supabase(request, monkeypatch, against_supabase, allowed):
+    """Without Supabase, the made-up teammates' sign-in would be on the internet (Architecture)."""
+    if against_supabase:
+        request.getfixturevalue("supabase")
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.setenv("RENDER_EXTERNAL_HOSTNAME", RENDER)
+    answer = TestClient(create_app()).get("/api/health", headers={"host": RENDER})
+    assert (answer.status_code == 200) is allowed
+    for host in ("localhost", "127.0.0.1"):
+        assert TestClient(create_app()).get("/api/health", headers={"host": host}).status_code == 200
+
+
+def test_off_render_its_host_name_is_refused(supabase):
+    answer = TestClient(create_app()).get("/api/health", headers={"host": RENDER})
+    assert answer.status_code == 400
+
+
+@pytest.mark.parametrize("content_type", ["text/plain", "application/x-www-form-urlencoded", None])
+def test_signing_in_as_a_teammate_takes_only_json(signed_out, content_type):
+    headers = {"content-type": content_type} if content_type else {}
+    answer = signed_out.client.post("/api/teammates/alice/sign-in", content=b"{}", headers=headers)
+    assert answer.status_code == 422
+
+
+def test_every_api_answer_says_not_to_keep_it(api, signed_out, monkeypatch):
+    """So that nothing stays in the browser once you sign out (U4)."""
+    deal = api.deal()
+    answers = [
+        api.client.get("/api/health"),
+        api.client.get("/api/me"),
+        api.client.get(f"/api/deals/{deal}"),
+        api.client.patch(f"/api/deals/{deal}", json={"name": "Renamed"}),
+        api.client.post("/api/organizations", json={"name": "Upland Water"}),
+        api.client.post("/api/organizations", json={}),
+        api.client.get("/api/deals/999"),
+        api.client.get("/api/nothing-here"),
+        api.client.get("/api/deals", headers={"host": "evil.example"}),
+        signed_out.client.get("/api/deals"),
+        signed_out.client.get("/api/teammates"),
+    ]
+    monkeypatch.setattr(organizations, "list_all", lambda: 1 / 0)
+    failing = TestClient(app, base_url="http://localhost", headers=api.client.headers, raise_server_exceptions=False)
+    answers.append(failing.get("/api/organizations"))
+    assert {answer.status_code for answer in answers} == {200, 201, 400, 401, 404, 422, 500}
+    for answer in answers:
+        assert answer.headers["cache-control"] == "no-store", answer.request.url

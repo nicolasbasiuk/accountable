@@ -20,8 +20,3 @@ def get_config():
             for key in stages.STAGES
         ],
     }
-
-
-@router.get("/health")
-def get_health():
-    return {"app": "accountable", "ready": True}

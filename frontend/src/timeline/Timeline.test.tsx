@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
+import type { Person } from '../shared/AddedBy'
 import { configQuery, type Config } from '../shared/config'
 import { createQueryClient } from '../shared/queryClient'
 import type { Area, Entry, EntryRecord } from './queries'
@@ -23,6 +24,8 @@ const deal: EntryRecord = {
   organization: { id: 1, name: 'Upland Water' },
 }
 const contact: EntryRecord = { kind: 'contact', id: 3, name: 'Priya Nair', organization: null }
+const alice: Person = { id: 'alice', name: 'Alice Moreau' }
+const ben: Person = { id: 'ben', name: 'Ben Carter' }
 
 const activity = (id: number, more: object): Entry => ({
   kind: 'activity',
@@ -33,13 +36,15 @@ const activity = (id: number, more: object): Entry => ({
   follow_up_on: null,
   done: false,
   record: deal,
+  by: alice,
   ...more,
 })
 
 const entries: Entry[] = [
   activity(1, { follow_up_on: '2026-11-21' }),
-  activity(2, { follow_up_on: '2026-11-24', type: 'email', record: contact }),
-  activity(3, { follow_up_on: '2026-11-01', done: true, type: 'note' }),
+  activity(2, { follow_up_on: '2026-11-24', type: 'email', record: contact, by: ben }),
+  // From before there were users.
+  activity(3, { follow_up_on: '2026-11-01', done: true, type: 'note', by: null }),
   activity(4, {}),
   {
     kind: 'stage_change',
@@ -48,6 +53,7 @@ const entries: Entry[] = [
     from_stage: 'proposal',
     to_stage: 'negotiation',
     record: deal,
+    by: { id: 'joanna', name: 'Joanna Wright' },
   },
 ]
 
@@ -119,6 +125,17 @@ test('an organization names the record of every entry', async () => {
   expect(item('Call 1')).toHaveTextContent('Cloud migration, Upland Water')
   expect(screen.queryByRole('button', { name: 'Log activity' })).toBeNull()
 })
+
+test.each(['deals', 'organizations'] as const)(
+  'each entry names who added the activity or made the move: %s',
+  async (area) => {
+    await show(area, area === 'deals' ? 7 : 1)
+    expect(item('Call 1')).toHaveTextContent(/Call, .+, by Alice Moreau/)
+    expect(item('Call 2')).toHaveTextContent(/Email, .+, by Ben Carter/)
+    expect(item('Moved from Proposal to Negotiation')).toHaveTextContent(/Change of stage, .+, by Joanna Wright/)
+    expect(item('Call 3')).not.toHaveTextContent(/\bby\b/)
+  },
+)
 
 test("a deal and a contact with the same number aren't mixed up", async () => {
   await show('contacts', 7)

@@ -1,7 +1,7 @@
 import { date, dayOf } from '../shared/format'
 import { HeadedPanel } from '../shared/panels'
 import { EntryIcon } from '../timeline/EntryIcon'
-import { EntryRecordLink, EntryText, entryName } from '../timeline/entries'
+import { EntryBy, EntryRecordLink, EntryText, entryName } from '../timeline/entries'
 import type { Entry } from '../timeline/queries'
 
 /** The newest entries from every timeline, by day (B6). */
@@ -29,6 +29,7 @@ export function RecentActivity({ entries, today }: { entries: Entry[]; today: st
                     </span>
                     <span className="block text-sm wrap-anywhere text-muted">
                       <EntryRecordLink record={entry.record} />
+                      <EntryBy by={entry.by} />
                     </span>
                   </div>
                 </li>
