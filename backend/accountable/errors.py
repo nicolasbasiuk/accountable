@@ -51,11 +51,16 @@ def _answer(status: int, message: str, fields: dict[str, str] | None = None) -> 
 def _failed_checks(_request: Request, error: RequestValidationError) -> JSONResponse:
     if any(problem["loc"][0] == "path" for problem in error.errors()):
         return _answer(404, NotFound.message)  # An address with an impossible id.
+    return _answer(422, Invalid.message, field_messages(error.errors(), at=1))
+
+
+def field_messages(problems: list[dict], at: int = 0) -> dict[str, str]:
+    """Pydantic's problems as a message for each field, the field being at that place in each location."""
     fields = {}
-    for problem in error.errors():
-        if len(problem["loc"]) > 1:
-            fields.setdefault(str(problem["loc"][1]), _explain(problem))
-    return _answer(422, Invalid.message, fields)
+    for problem in problems:
+        if len(problem["loc"]) > at:
+            fields.setdefault(str(problem["loc"][at]), _explain(problem, at))
+    return fields
 
 
 # The start of Pydantic's name for a problem, and what to say about it.
@@ -70,11 +75,11 @@ _EXPLANATIONS = {
 }
 
 
-def _explain(problem: dict) -> str:
+def _explain(problem: dict, at: int) -> str:
     if problem["type"] == "plain":
         return problem["msg"]
     if problem["type"] == "missing" or problem.get("input") is None:
-        label = str(problem["loc"][1]).removesuffix("_id").replace("_", " ")
+        label = str(problem["loc"][at]).removesuffix("_id").replace("_", " ")
         return f"Enter {'an' if label[0] in 'aeiou' else 'a'} {label}."
     start = problem["type"].split("_")[0].replace("datetime", "date")
     return _EXPLANATIONS.get(start, "Enter another value.")

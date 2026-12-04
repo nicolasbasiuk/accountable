@@ -8,6 +8,30 @@ from accountable.errors import Invalid, NotFound
 from accountable.tables import activities, contacts, deals
 
 
+def get(activity_id: int) -> dict:
+    """Its fields, and the contact or deal it was logged on."""
+    query = (
+        select(activities, deals.c.name.label("deal_name"), contacts.c.name.label("contact_name"))
+        .outerjoin(deals, deals.c.id == activities.c.deal_id)
+        .outerjoin(contacts, contacts.c.id == activities.c.contact_id)
+        .where(activities.c.id == activity_id)
+    )
+    with db.read() as connection:
+        row = connection.execute(query).first()
+    if not row:
+        raise NotFound
+    kind = "deal" if row.deal_id else "contact"
+    return {
+        "id": row.id,
+        "type": row.type,
+        "description": row.description,
+        "happened_at": clock.as_text(row.happened_at),
+        "follow_up_on": row.follow_up_on,
+        "done": row.done,
+        "record": {"kind": kind, "id": row._mapping[f"{kind}_id"], "name": row._mapping[f"{kind}_name"]},
+    }
+
+
 def add(values: dict, by: str) -> int:
     """Logged on a contact or a deal. On a deal, it remembers the main contact (A5)."""
     values = {

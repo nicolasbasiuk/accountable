@@ -3,7 +3,7 @@ This project will use the following high level technical stack:
 1. Node.js 26, the current LTS (24 or later works) / TypeScript for the frontend, using React and Vite, in `frontend/`
 2. Python 3.12 for the backend using uv, with FastAPI, in `backend/`, with `pyproject.toml` and `uv.lock` at the repo root
 
-The frontend gets its data from the backend's JSON API. The backend keeps the data in a local SQLite database file, or in Postgres on Supabase, using SQLAlchemy Core with no raw SQL, and fills it with the sample data when the database is new. Alembic migrations make the tables on both, with psycopg as the Postgres driver. Supabase Auth signs people in: the frontend uses `@supabase/auth-js`, and the backend checks the token with PyJWT.
+The frontend gets its data from the backend's JSON API. The backend keeps the data in a local SQLite database file, or in Postgres on Supabase, using SQLAlchemy Core with no raw SQL, and fills it with the sample data when the database is new. Alembic migrations make the tables on both, with psycopg as the Postgres driver. Supabase Auth signs people in: the frontend uses `@supabase/auth-js`, and the backend checks the token with PyJWT. The copilot's model comes from OpenRouter's chat API, called by the backend with Python's `urllib.request`; the model is whatever `OPENROUTER_MODEL` names.
 
 Prefer popular, well-supported libraries to custom code, such as for the data tables, the charts and the drag-and-drop pipeline. Don't hand-roll what a mature library does well.
 

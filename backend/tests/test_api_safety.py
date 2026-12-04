@@ -52,7 +52,7 @@ def test_a_change_not_sent_as_json_is_refused(api, content_type):
 def test_every_post_needs_a_body():
     """Without one, there'd be no JSON for another site's page to fail to send."""
     posts = {path: methods["post"] for path, methods in app.openapi()["paths"].items() if "post" in methods}
-    assert len(posts) == 7
+    assert len(posts) == 9
     assert all(post["requestBody"]["required"] for post in posts.values())
 
 

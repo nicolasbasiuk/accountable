@@ -176,3 +176,17 @@
     accent-color: var(--color-green-line);
   }
 }
+
+@layer components {
+  /* The copilot's panel slides in from the right, briefly (Q4). */
+  .copilot-panel {
+    animation: slide-in 150ms ease-out;
+  }
+
+  @keyframes slide-in {
+    from {
+      transform: translateX(24px);
+      opacity: 0;
+    }
+  }
+}

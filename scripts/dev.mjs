@@ -1,6 +1,6 @@
 // npm run dev: starts the backend and the frontend together, and stops them together (R1, R3).
 // Always on the local file, with the teammates, even with Supabase's settings in the environment.
-import { API_PORT, Problem, WEB_PORT, checkVersions, install, isFree, main, startBackend, startFrontend, stop, waitFor, withoutSupabase } from './lib.mjs'
+import { API_PORT, Problem, WEB_PORT, checkVersions, install, isFree, main, readOpenRouter, startBackend, startFrontend, stop, waitFor, withoutSupabase } from './lib.mjs'
 
 const running = []
 let closing = false
@@ -42,7 +42,8 @@ await main(async () => {
 
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => void close(0))
 
-  const env = withoutSupabase(process.env)
+  // From the settings file, only the copilot's two (R1, K9).
+  const env = { ...withoutSupabase(process.env), ...readOpenRouter() }
   const backend = keep('backend', startBackend(API_PORT, { env }))
   if (!(await ready('backend', `http://127.0.0.1:${API_PORT}/api/health`, backend))) return
   const frontend = keep('frontend', startFrontend({ env }))

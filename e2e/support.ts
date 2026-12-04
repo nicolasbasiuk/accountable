@@ -7,6 +7,8 @@ import { ROOT } from '../scripts/lib.mjs'
 
 export const WEB_PORT = 5273
 export const API_PORT = 8100
+/** The stand-in for OpenRouter, in fake-openrouter.ts. */
+export const FAKE_OPENROUTER_PORT = 8199
 export const TODAY = '2026-11-24'
 
 /** The tests' own database. Refuses any other, which could be the user's data (R7). */
@@ -28,6 +30,10 @@ export const APP_ENV = {
   ACCOUNTABLE_TODAY: TODAY,
   ACCOUNTABLE_WEB_PORT: String(WEB_PORT),
   ACCOUNTABLE_API_PORT: String(API_PORT),
+  // The copilot talks to the stand-in, with a made-up key and model (K10).
+  OPENROUTER_URL: `http://127.0.0.1:${FAKE_OPENROUTER_PORT}/api/v1`,
+  OPENROUTER_API_KEY: 'made-up-key',
+  OPENROUTER_MODEL: 'made-up/model',
 }
 
 /** The real reset command, which is also how each test gets fresh sample data. */

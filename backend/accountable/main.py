@@ -18,6 +18,7 @@ from accountable import auth, db, errors, seeding, settings
 from accountable.routes import (
     activities,
     contacts,
+    copilot,
     dashboard,
     deals,
     general,
@@ -31,7 +32,18 @@ from accountable.routes import (
 # The tests point this at nothing, so they give the same results with or without a build.
 BUILT_APP = Path(os.environ.get("ACCOUNTABLE_BUILT_APP") or settings.ROOT / "frontend" / "dist")
 
-SIGNED_IN_AREAS = (general, users, organizations, contacts, deals, pipeline, activities, dashboard, search)
+SIGNED_IN_AREAS = (
+    general,
+    users,
+    organizations,
+    contacts,
+    deals,
+    pipeline,
+    activities,
+    dashboard,
+    search,
+    copilot,
+)
 
 
 class DatabaseProblem(Exception):

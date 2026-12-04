@@ -28,6 +28,7 @@ Check the pages you're asked to. If you aren't told which, check all of them:
 | Pipeline | `/pipeline` |
 | Not found | `/no-such-page` |
 | Forms | open each list's Add dialog, then close it with Cancel or Escape |
+| Copilot | the Copilot button in the top bar, on any page: the empty panel, then ask "Which deals are late?", then for one late deal "Move <its name> to Negotiation" to see a change card. Close it with Escape |
 
 Resize the browser to 1440 by 900 first. The app opens on the sign-in screen: check it, then sign in as a teammate from its list. Check each page in light mode, then choose Dark in the menu under the initials in the top bar (Light, Dark, System) and check them again. Also check the open menu, and the search results: type a name in the search box and look at its list. Put the theme back as you found it, and sign out if you signed in, at the end.
 
@@ -37,7 +38,7 @@ Save every screenshot under `.playwright-mcp/`, which git ignores, by passing `f
 
 ## Leave the data alone
 
-Never press Save, Add or Delete in a dialog, tick a follow-up, drag a card, or switch a deal's stage. Opening a dialog and cancelling it is fine, and so are search, filters and hovering. Use `browser_evaluate` only to read, such as `getComputedStyle` for fonts and colors, never to change the page or call the API.
+Never press Save, Add or Delete in a dialog, tick a follow-up, drag a card, switch a deal's stage, or press Confirm on a copilot's change card (Cancel is fine). Opening a dialog and cancelling it is fine, and so are search, filters and hovering. Use `browser_evaluate` only to read, such as `getComputedStyle` for fonts and colors, never to change the page or call the API.
 
 ## What to check
 

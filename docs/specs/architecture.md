@@ -39,7 +39,7 @@ The backend owns every rule: stage changes, lateness, timelines, the funnel, the
 | Dialogs, menus, pickers, messages, the search box and the user menu | Base UI | Accessible, without a look of its own |
 | Forms | React Hook Form | |
 | Styling, icons, fonts | Tailwind CSS, Lucide, Fontsource | Fonts are packages, so they work offline |
-| Copilot's model | OpenRouter's chat API, called by FastAPI. The tools are described in the instructions and requested as JSON in the model's answer, so any chat model works, with or without tool calling. The model is whatever `OPENROUTER_MODEL` names, with no default in the code | The intent. The plan makes the case for a client library, or uses an HTTP client the backend already has |
+| Copilot's model | OpenRouter's chat API, called by FastAPI. The tools are described in the instructions and requested as JSON in the model's answer, so any chat model works, with or without tool calling. The model is whatever `OPENROUTER_MODEL` names, with no default in the code | The intent. One JSON POST with Python's `urllib.request`, as `auth.py` does for Supabase's keys, so no new dependency |
 | Colors | Tokens in `frontend/src/styles.css`, each with a light and a dark value | One place for colors, no new dependency, and nothing for either theme scattered through the screens |
 
 Checked when they were chosen:
@@ -84,8 +84,8 @@ JSON under `/api`. Every route needs a sign-in, sent as a token in the `Authoriz
 | `GET /search?q=` | Up to five organizations, contacts and deals whose name has the text, and how many of each there are (F2, F3) |
 | `GET /me` | Who's signed in: name, initials and email (U5, U7) |
 | `GET /config` | Today, the stages and their usual probabilities |
-| `POST /copilot/chat` | `{messages}`: the conversation so far. Returns the copilot's answer and at most one proposed change (K4, K5), or a problem with its cause: no key or model, free limit, key refused, model refused, or no answer (K7, K8). Changes nothing |
-| `POST /copilot/confirm` | `{change}`: saves one proposed change as the person signed in, after checking it's one of K5's kinds and names one record. Returns the record changed |
+| `POST /copilot/chat` | `{messages}`: the conversation so far, at most 40. Always answers 200, with `{reply, change, problem}`: the copilot's answer and at most one proposed change (K4, K5), or a problem with its cause: no key or model, free limit, key refused, model refused, or no answer (K7, K8). Changes nothing |
+| `POST /copilot/confirm` | `{kind, record_id, values}`: saves one proposed change as the person signed in, after checking it's one of K5's kinds and names one record. Returns the record changed |
 | `GET /health` | Whether the server is ready, and nothing else |
 | `GET /teammates`, `POST /teammates/{id}/sign-in` | With a local file only: the made-up teammates, and a sign-in as one (U8). Against Supabase they answer 404 |
 

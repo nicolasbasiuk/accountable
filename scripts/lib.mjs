@@ -6,6 +6,7 @@ import net from 'node:net'
 import path from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
+import { parseEnv } from 'node:util'
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export const WEB_PORT = Number(process.env.ACCOUNTABLE_WEB_PORT ?? 5173)
@@ -23,6 +24,30 @@ export const SUPABASE_SETTINGS = ['DATABASE_URL', 'SUPABASE_URL', 'SUPABASE_PUBL
 export function withoutSupabase(env) {
   // In any case, as Windows reads them that way.
   return Object.fromEntries(Object.entries(env).filter(([name]) => !SUPABASE_SETTINGS.includes(name.toUpperCase())))
+}
+
+/** The copilot's settings (K9). The tests have a third, OPENROUTER_URL, for their stand-in (K10). */
+export const OPENROUTER_SETTINGS = ['OPENROUTER_API_KEY', 'OPENROUTER_MODEL']
+
+/**
+ * The copilot's two settings from the settings file, and nothing else in it, so npm run dev never gets Supabase's (R1).
+ * A setting already in the environment wins, as the tests' does.
+ */
+export function readOpenRouter(env = process.env) {
+  const missing = OPENROUTER_SETTINGS.filter((name) => env[name] === undefined)
+  if (missing.length === 0) return {} // The file isn't read at all, as in the tests (R7).
+  let found = {}
+  try {
+    found = parseEnv(readFileSync(path.join(ROOT, '.env'), 'utf8'))
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error
+  }
+  return Object.fromEntries(missing.filter((name) => found[name] !== undefined).map((name) => [name, found[name]]))
+}
+
+/** An environment without the copilot's settings, so no test can reach OpenRouter (K10). */
+export function withoutOpenRouter(env) {
+  return Object.fromEntries(Object.entries(env).filter(([name]) => !name.toUpperCase().startsWith('OPENROUTER_')))
 }
 
 /** A problem the person can understand, shown without a stack trace. */

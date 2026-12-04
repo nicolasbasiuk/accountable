@@ -1,5 +1,8 @@
 import { LayoutDashboard, Users } from 'lucide-react'
+import { useRef, type RefObject } from 'react'
 import { NavLink, Outlet, ScrollRestoration } from 'react-router'
+import { CopilotButton } from './copilot/CopilotButton'
+import { CopilotPanel } from './copilot/CopilotPanel'
 import { DealsIcon, OrganizationsIcon, PipelineIcon } from './icons'
 import { UserMenu } from './menu/UserMenu'
 import { SearchBox } from './search/SearchBox'
@@ -18,6 +21,7 @@ const SECTIONS = [
 
 export function Frame() {
   const config = useCurrentConfig()
+  const copilotButton = useRef<HTMLButtonElement>(null)
   return (
     <Messages>
       <div className="grid min-h-screen grid-cols-[208px_minmax(0,1fr)]">
@@ -41,25 +45,29 @@ export function Frame() {
           </nav>
         </aside>
         <div className="min-w-0">
-          <TopBar />
+          <TopBar copilotButton={copilotButton} />
           {config.data && <OutOfDate />}
           {config.data ? <Outlet /> : config.error && <ErrorState error={config.error} />}
         </div>
       </div>
+      <CopilotPanel button={copilotButton} />
       <ScrollRestoration />
     </Messages>
   )
 }
 
 /** Over every page, in the page's own color with no line under it, so the page scrolls under it unseen (G1, Look). */
-function TopBar() {
+function TopBar({ copilotButton }: { copilotButton: RefObject<HTMLButtonElement | null> }) {
   return (
     // The controls have their own row: the menu and the search results open in the bar after it, and mustn't shift them.
     // Above the tables' sticky headers (z-10), since the popups open inside the bar. Below the dialogs (z-30).
     <div role="banner" className={`sticky top-0 z-20 h-top-bar bg-page ${GUTTERS}`}>
       <div className="flex h-full items-center justify-between gap-6">
         <SearchBox />
-        <UserMenu />
+        <div className="flex items-center gap-3">
+          <CopilotButton ref={copilotButton} />
+          <UserMenu />
+        </div>
       </div>
     </div>
   )

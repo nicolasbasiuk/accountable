@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, type ReactNode } from 'react'
+import { clearConversation } from '../copilot/conversation'
 import { closeAllMessages } from '../shared/messageStore'
 import { SignInScreen } from './SignInScreen'
 import { useSession } from './session'
@@ -13,6 +14,7 @@ export function SignedIn({ children }: { children: ReactNode }) {
     void client.cancelQueries()
     client.clear()
     closeAllMessages()
+    clearConversation()
   }, [session, client])
   if (session === 'loading') return null
   return session === 'signedIn' ? children : <SignInScreen />

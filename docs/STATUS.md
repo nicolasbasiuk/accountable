@@ -15,7 +15,7 @@ You need Node.js 24 or later and uv. The commands are the same on Mac, Linux and
 | `npm run format` | Fixes the formatting that `npm run check` checks |
 | `git commit` | Runs the pre-commit hook first, in a second or two: it formats the staged files, then runs lint, types and gitleaks, and stops the commit if any fail |
 
-`npm run dev`, `npm test` and `npm run seed` never read `.env`, and drop those three settings from their environment, so they keep to the local database.
+`npm run dev`, `npm test` and `npm run seed` drop those three settings from their environment, so they keep to the local database. `npm test` and `npm run seed` never read `.env`; `npm run dev` reads only `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` from it, for the copilot. A new `OPENROUTER_MODEL` takes effect when the app starts again, or on Render at the next deploy.
 
 The data is in `data/accountable.db`, and the copies are in `data/backups/`. Git ignores both. `npm test` needs the computer to stay awake: a test fails if it sleeps halfway.
 
@@ -60,6 +60,14 @@ The data is in `data/accountable.db`, and the copies are in `data/backups/`. Git
 - ui-check, run on every page in both themes, and on the sign-in screen, the open menu and the search results, found three bugs, each fixed with a test that failed first: the initials jumped left when a popup opened, because the portals were flex items in the bar, so the search box and menu now sit in an inner row; the search placeholder was cut off by 64px of right padding, now 12px, with the hint shown only while the box is empty; and the initials circle was 40px, now 32px with a 40px hit area. The final `npm run check` passed, with 599 pytest, 260 Vitest and 182 end-to-end tests.
 - ui-check, run again on every page in both themes after `npm run check` passed: the table header covered the search results and the user menu on all three lists, because the top bar, where the popups open, and the header cells were both z-10 and the header came later in the page. Fixed by putting the bar at z-20, with a test for each that failed first on every list. No "Added by" names showed, likely because the local file predates the change (U6); recheck after `npm run seed`.
 - Still open for the multi-user change: Render (R9), and criterion 1 without `.env`.
+- Build, phases 1 to 3 of `docs/changes/copilot/plan.md`, on branch `copilot`: the backend (`backend/accountable/copilot/`, `routes/copilot.py`), the panel, card, renderer and button, the settings in the scripts, `.env.example` and `render.yaml`, and the stand-in `e2e/fake-openrouter.ts` with `e2e/copilot.spec.ts`. No new dependency. Decisions made while building:
+  - OpenRouter's 402 (no credits) counts as the free limit, as K8's message says to add credits; 403 counts as the key refused.
+  - A tool the model names that doesn't exist is refused with K6's text, as a delete is, rather than sent back to the model.
+  - `activities.get` is new: the card needs an activity's current values, and no domain function gave them.
+  - The card's values come as raw values with a format, and the panel formats them as G7 says, so times show in local time (G8).
+  - `npm test` sets both settings empty rather than removing them, so `npm run dev` in a test never reads `.env` (R7).
+  - The end-to-end test adds its own deal to move, as the sample deals' names repeat across organizations.
+- Still open for the copilot change: By hand with the real model (phase 4), ui-check with the panel open, and the review.
 
 ## Review findings
 
