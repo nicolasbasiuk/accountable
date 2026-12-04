@@ -72,7 +72,7 @@ The data is in `data/accountable.db`, and the copies are in `data/backups/`. Git
   - The account menu opened under the panel, so Theme and Sign out couldn't be clicked: the panel and the top bar were both z-20, and the panel came later in the page. The panel is now z-15, over the tables' headers and under the bar.
   - An answer could take 8 times the limit, since the limit was for each call to the model, not the whole answer. K8's limit is now 2.5 minutes (150 seconds) for the whole answer, at the user's choice, and each call gets only the time left.
   - Also found, not changed: the open panel covers the right of each page (its Add buttons, last columns, the Won column), as K2 places it; and the search box keeps its text after leaving a page.
-- Still open for the copilot change: the review.
+- Review of `copilot` against `main` with `docs/REVIEW.md`: findings 21 to 26 below. 21, 22 and 26 are fixed; 23 to 25 are open.
 
 ## Review findings
 
@@ -112,6 +112,17 @@ From the review of `dark-mode` against `main`. None is Important. 18 is fixed; t
 | 18 | Nit | `npm run check` took about five minutes, not the four `AGENTS.md` and this file said | - | Updated |
 | 19 | Nit | A test in `e2e/mode.spec.ts` finds Won's block by how the page's HTML is nested | STANDARDS 6 | Open |
 | 20 | Nit | `docs/spec.md` doesn't say what happens when the browser refuses storage, or that the browser's own controls turn dark | Not in the spec | Open |
+
+From the review of `copilot` against `main`. 21 has a test that failed before its fix.
+
+| # | Kind | Finding | Rule | Fix |
+|---|---|---|---|---|
+| 21 | Important | A message or New chat sent while a confirmed change was saving marked its card "Cancelled" and told the model nothing was saved, though it was | K5 | A card being saved can't be cancelled: Send and New chat wait until it's saved |
+| 22 | Important | K2 said the page under the panel can still be used, but the panel covers its right side, the Add buttons and the Won column | K2 | The spec now says what the panel covers is reached by closing it, at the user's choice |
+| 23 | Nit | A misspelled read tool gets K6's refusal for a delete, rather than going back to the model | K6 | Open |
+| 24 | Nit | Every 400 and 403 from OpenRouter is shown as a refused model or key, though they also mean a bad request or moderation | K8 | Open |
+| 25 | Nit | An answer with a change and read requests drops the reads | K4 | Open |
+| 26 | Nit | No test for a message sent while a confirm is saving | - | Fixed with 21 |
 
 ## What's been checked
 

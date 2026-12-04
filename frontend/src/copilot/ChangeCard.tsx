@@ -11,7 +11,9 @@ export function ChangeCard({ entryId, card }: { entryId: number; card: Card }) {
   // As every change in the app, it refreshes all that's open once saved, so the pages show it at once.
   const saving = useMutation({
     mutationFn: () => confirmChange(card.change),
+    onMutate: () => decide(entryId, 'saving'),
     onSuccess: (saved) => decide(entryId, 'done', saved.address),
+    onError: () => decide(entryId, 'waiting'),
   })
   return (
     <div className="flex flex-col gap-2 rounded-card bg-page p-4">
@@ -23,7 +25,7 @@ export function ChangeCard({ entryId, card }: { entryId: number; card: Card }) {
           </li>
         ))}
       </ul>
-      {card.state === 'waiting' && (
+      {(card.state === 'waiting' || card.state === 'saving') && (
         <>
           {saving.error && (
             <p role="alert" className="text-sm text-coral-text">
@@ -31,10 +33,10 @@ export function ChangeCard({ entryId, card }: { entryId: number; card: Card }) {
             </p>
           )}
           <div className="mt-1 flex gap-2">
-            <Button look="main" disabled={saving.isPending} onClick={() => saving.mutate()}>
+            <Button look="main" disabled={card.state === 'saving'} onClick={() => saving.mutate()}>
               Confirm
             </Button>
-            <Button disabled={saving.isPending} onClick={() => decide(entryId, 'cancelled')}>
+            <Button disabled={card.state === 'saving'} onClick={() => decide(entryId, 'cancelled')}>
               Cancel
             </Button>
           </div>

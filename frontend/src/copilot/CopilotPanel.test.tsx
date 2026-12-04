@@ -32,6 +32,7 @@ type Server = {
   confirms: object[]
   answers: (ChatAnswer | Promise<ChatAnswer>)[]
   confirmStatus: number
+  confirmHeld?: Promise<void>
 }
 let server: Server
 
@@ -48,6 +49,7 @@ beforeEach(() => {
       }
       if (path === '/api/copilot/confirm') {
         server.confirms.push(body)
+        await server.confirmHeld
         if (server.confirmStatus !== 200)
           return Response.json({ message: 'This record doesn’t exist.' }, { status: 404 })
         return Response.json({ kind: body.kind, id: 12, address: '/deals/12' })
@@ -197,6 +199,23 @@ test('only the latest card can be confirmed: another message cancels the one wai
   expect(screen.getByText('Cancelled')).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Confirm' })).toBeNull()
   expect(server.chats[1]![1]!.content).toContain('It was cancelled, and nothing was saved.')
+})
+
+test('while a confirmed change is saving, Send and New chat wait, so it is never shown as cancelled', async () => {
+  let release!: () => void
+  server.confirmHeld = new Promise((resolve) => (release = resolve))
+  server.answers.push(answer({ change: MOVE }))
+  const user = await openPanel()
+  await user.type(box(), 'Move it{Enter}')
+  await user.click(await screen.findByRole('button', { name: 'Confirm' }))
+  await user.type(box(), 'Never mind{Enter}')
+  await user.click(screen.getByRole('button', { name: 'New chat' }))
+  expect(screen.queryByText('Cancelled')).toBeNull()
+  expect(server.chats).toHaveLength(1)
+  expect(box()).toHaveValue('Never mind')
+  act(() => release())
+  expect(await screen.findByText(/Done/)).toBeVisible()
+  expect(screen.getByText('Move Northwind renewal from Proposal to Negotiation')).toBeVisible()
 })
 
 test('a change that fails to save says why, and can still be cancelled', async () => {

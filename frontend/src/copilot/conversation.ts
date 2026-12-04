@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 import { explain } from '../shared/client'
 import { chat, type Change, type ChatMessage, type Problem } from './queries'
 
-export type CardState = 'waiting' | 'done' | 'cancelled'
+export type CardState = 'waiting' | 'saving' | 'done' | 'cancelled'
 export type Card = { change: Change; state: CardState; address?: string }
 
 export type Entry =
@@ -38,10 +38,10 @@ export const useConversation = () => useSyncExternalStore(subscribe, () => state
 
 export const setOpen = (open: boolean) => update({ open })
 
-/** Sends a message. While the copilot is answering, it waits, so nothing is sent (K4). */
+/** Sends a message. While the copilot is answering, or a change is saving, it waits, so nothing is sent (K4, K5). */
 export function send(text: string): boolean {
   const trimmed = text.trim()
-  if (!trimmed || state.thinking) return false
+  if (!trimmed || state.thinking || isSaving()) return false
   // Only the latest card can be confirmed: a new message cancels one still waiting (K5).
   const entries = state.entries.map((entry) => (isWaiting(entry) ? withCard(entry, 'cancelled') : entry))
   update({ entries: [...entries, { id: nextId++, role: 'user', text: trimmed }] })
@@ -56,17 +56,18 @@ export function tryAgain(problemId: number) {
   void ask()
 }
 
-/** Marks the card's change as saved, with the page that shows it, or as cancelled. */
-export function decide(entryId: number, decision: 'done' | 'cancelled', address?: string) {
+/** Marks the card's change as saving, saved with the page that shows it, cancelled, or waiting again if saving failed. */
+export function decide(entryId: number, decision: CardState, address?: string) {
   update({
     entries: state.entries.map((entry) =>
-      entry.id === entryId && isWaiting(entry) ? withCard(entry, decision, address) : entry,
+      entry.id === entryId && (isWaiting(entry) || isSavingEntry(entry)) ? withCard(entry, decision, address) : entry,
     ),
   })
 }
 
 /** Empties the conversation, which cancels a change still waiting, since it's gone (K2). */
 export function newChat() {
+  if (isSaving()) return
   chatNumber++
   update({ entries: [], thinking: false })
 }
@@ -110,6 +111,7 @@ export function history(entries: Entry[]): ChatMessage[] {
 
 const DECISIONS: Record<CardState, string> = {
   waiting: 'The person has not confirmed it yet.',
+  saving: 'The person confirmed it, and it is being saved.',
   done: 'The person confirmed it, and it was saved.',
   cancelled: 'It was cancelled, and nothing was saved.',
 }
@@ -123,6 +125,13 @@ function withDecision(entry: Extract<Entry, { role: 'assistant' }>): string {
 function isWaiting(entry: Entry): entry is Extract<Entry, { role: 'assistant' }> {
   return entry.role === 'assistant' && entry.card?.state === 'waiting'
 }
+
+function isSavingEntry(entry: Entry): entry is Extract<Entry, { role: 'assistant' }> {
+  return entry.role === 'assistant' && entry.card?.state === 'saving'
+}
+
+/** A change being saved can't be cancelled, so a new message or New chat waits for it (K5). */
+const isSaving = () => state.entries.some(isSavingEntry)
 
 function withCard(entry: Extract<Entry, { role: 'assistant' }>, decision: CardState, address?: string): Entry {
   return { ...entry, card: { ...entry.card!, state: decision, ...(address && { address }) } }
