@@ -12,12 +12,12 @@ A small business keeps track of its customers and sales in spreadsheets, inboxes
 
 ### What it is
 
-Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it's a complete sales CRM for a small team, shared on the web: a private Salesforce that does the everyday CRM essentials really well. Everyone signs in and works on the same organizations, contacts and deals, each record shows who added it, and one search box finds any of them. It feels sharp, modern and professional, is a pleasure to use, and its dashboard is visually stunning.
+Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it's a complete sales CRM for a small team, shared on the web: a private Salesforce that does the everyday CRM essentials really well. Everyone signs in and works on the same organizations, contacts and deals, each record shows who added it, and one search box finds any of them. A copilot in a panel on the right answers questions about the data in plain words, and makes a change to one record at a time once the person confirms it. It feels sharp, modern and professional, is a pleasure to use, and its dashboard is visually stunning.
 
 ### Users
 
 - A small team at a small IT or software services firm that sells to other businesses, using Accountable every day. Each person signs in with their own email and password, and everyone can do everything.
-- Supabase holds the data and the accounts, and Render runs the app. Whoever looks after Accountable adds people in Supabase's dashboard. No other systems are involved.
+- Supabase holds the data and the accounts, and Render runs the app. Whoever looks after Accountable adds people in Supabase's dashboard. The copilot's model comes from OpenRouter, with the team's key. No other systems are involved.
 
 ### Limits
 
@@ -37,6 +37,7 @@ The detail is in one file for each area of the product, in `docs/specs/`. A requ
 | Sign-in and users | [`specs/users.md`](specs/users.md) | Signing in and out, staying signed in, names and initials, who added and last changed each record, the menu under your initials, and the made-up teammates | U1 to U8 |
 | Tables | [`specs/tables.md`](specs/tables.md) | The Organizations, Contacts and Deals tables: columns, search, sorting and the status filter | T1 to T5 |
 | Search | [`specs/search.md`](specs/search.md) | The search box in the top bar: what it finds, the results and the keyboard | F1 to F5 |
+| Copilot | [`specs/copilot.md`](specs/copilot.md) | The chat panel: opening it, questions, changes and their confirmation, what it refuses, OpenRouter and its errors | K1 to K10 |
 | Organizations | [`specs/organizations.md`](specs/organizations.md) | An organization's fields and page | O1 to O3 |
 | Contacts | [`specs/contacts.md`](specs/contacts.md) | A contact's fields and page, and when they become a customer | C1 to C4 |
 | Deals | [`specs/deals.md`](specs/deals.md) | A deal's fields, usual probabilities, what a change of stage does, late deals and the page | D1 to D7 |
@@ -56,7 +57,7 @@ The detail is in one file for each area of the product, in `docs/specs/`. A requ
 - A full history of changes: only who added each record and who last changed it is kept
 - Moving the data in a local file to Supabase
 - A layout for phones
-- AI features
+- AI features beyond the copilot, and a copilot that deletes, changes several records at once or remembers a conversation after a refresh
 - Email, calendar or phone integrations
 - Currencies other than US dollars
 - Reports beyond the dashboard

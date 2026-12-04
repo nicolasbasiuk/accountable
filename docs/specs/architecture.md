@@ -14,8 +14,10 @@ Under `npm start` and on Render:
 
 ```
 Browser (React) --the built app and /api--> FastAPI --> Postgres on Supabase
-        \--sign-in--> Supabase Auth
+        \--sign-in--> Supabase Auth   FastAPI --copilot--> OpenRouter
 ```
+
+Under `npm run dev` FastAPI calls OpenRouter too, for the copilot only (R2). In the tests it calls a stand-in on the computer instead (K10).
 
 The backend owns every rule: stage changes, lateness, timelines, the funnel, the dashboard's figures, search, names and who did what. It checks the sign-in token on every request and takes the user from it, never from anything else the request says. The frontend repeats only the pipeline totals, so they can change before the server answers, and the form's suggestions in D3.
 
@@ -37,6 +39,7 @@ The backend owns every rule: stage changes, lateness, timelines, the funnel, the
 | Dialogs, menus, pickers, messages, the search box and the user menu | Base UI | Accessible, without a look of its own |
 | Forms | React Hook Form | |
 | Styling, icons, fonts | Tailwind CSS, Lucide, Fontsource | Fonts are packages, so they work offline |
+| Copilot's model | OpenRouter's chat API, called by FastAPI with tool calling; a free model unless `OPENROUTER_MODEL` names another | The intent. The plan makes the case for a client library, or uses an HTTP client the backend already has |
 | Colors | Tokens in `frontend/src/styles.css`, each with a light and a dark value | One place for colors, no new dependency, and nothing for either theme scattered through the screens |
 
 Checked when they were chosen:
@@ -81,6 +84,8 @@ JSON under `/api`. Every route needs a sign-in, sent as a token in the `Authoriz
 | `GET /search?q=` | Up to five organizations, contacts and deals whose name has the text, and how many of each there are (F2, F3) |
 | `GET /me` | Who's signed in: name, initials and email (U5, U7) |
 | `GET /config` | Today, the stages and their usual probabilities |
+| `POST /copilot/chat` | `{messages}`: the conversation so far. Returns the copilot's answer and at most one proposed change (K4, K5), or a problem with its cause: no key, free limit, key refused, or no answer (K7, K8). Changes nothing |
+| `POST /copilot/confirm` | `{change}`: saves one proposed change as the person signed in, after checking it's one of K5's kinds and names one record. Returns the record changed |
 | `GET /health` | Whether the server is ready, and nothing else |
 | `GET /teammates`, `POST /teammates/{id}/sign-in` | With a local file only: the made-up teammates, and a sign-in as one (U8). Against Supabase they answer 404 |
 
