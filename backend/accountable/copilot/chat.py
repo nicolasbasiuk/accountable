@@ -4,6 +4,7 @@ The model asks for a tool with a JSON object in its answer, rather than OpenRout
 model works. Nothing here saves anything: a change only becomes a card for the person to confirm (K5)."""
 
 import json
+import time
 from datetime import date
 
 from accountable import clock
@@ -52,9 +53,13 @@ to today. Moving to Won makes its main contact a customer."""
 def answer(messages: list[dict], user: User) -> dict:
     """{reply, change, problem}: the answer in words, at most one proposed change, or why there's no answer."""
     conversation = [{"role": "system", "content": instructions(user)}, *messages]
+    deadline = time.monotonic() + openrouter.TIMEOUT_SECONDS
     try:
         for _ in range(MAX_ROUNDS):
-            text = openrouter.complete(conversation)
+            left = deadline - time.monotonic()
+            if left <= 0:
+                raise openrouter.no_answer()
+            text = openrouter.complete(conversation, timeout=left)
             requests, words = parse(text)
             if not requests:
                 return _answered(text.strip())

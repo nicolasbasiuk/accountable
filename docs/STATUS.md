@@ -67,7 +67,12 @@ The data is in `data/accountable.db`, and the copies are in `data/backups/`. Git
   - The card's values come as raw values with a format, and the panel formats them as G7 says, so times show in local time (G8).
   - `npm test` sets both settings empty rather than removing them, so `npm run dev` in a test never reads `.env` (R7).
   - The end-to-end test adds its own deal to move, as the sample deals' names repeat across organizations.
-- Still open for the copilot change: By hand with the real model (phase 4), ui-check with the panel open, and the review.
+- By hand with the real model (phase 4), checked locally by the user with `OPENROUTER_MODEL=openrouter/free`: the copilot works.
+- ui-check with the panel open, light and dark, found two bugs, each fixed with a test that failed first:
+  - The account menu opened under the panel, so Theme and Sign out couldn't be clicked: the panel and the top bar were both z-20, and the panel came later in the page. The panel is now z-15, over the tables' headers and under the bar.
+  - An answer could take 8 times the limit, since the limit was for each call to the model, not the whole answer. K8's limit is now 2.5 minutes (150 seconds) for the whole answer, at the user's choice, and each call gets only the time left.
+  - Also found, not changed: the open panel covers the right of each page (its Add buttons, last columns, the Won column), as K2 places it; and the search box keeps its text after leaving a page.
+- Still open for the copilot change: the review.
 
 ## Review findings
 

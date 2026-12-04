@@ -19,12 +19,14 @@ class Model:
     def __init__(self):
         self.answers: list = []
         self.sent: list[list[dict]] = []
+        self.timeouts: list[float] = []
 
     def says(self, *answers) -> None:
         self.answers.extend(answers)
 
-    def __call__(self, messages: list[dict]) -> str:
+    def __call__(self, messages: list[dict], timeout: float) -> str:
         self.sent.append([dict(message) for message in messages])
+        self.timeouts.append(timeout)
         answer = self.answers.pop(0)
         if isinstance(answer, Exception):
             raise answer
@@ -502,10 +504,33 @@ def test_the_messages_say_what_to_do(api, stand_in):
     assert "OPENROUTER_MODEL" in message
 
 
+def test_the_limit_is_two_and_a_half_minutes():
+    assert openrouter.TIMEOUT_SECONDS == 150
+
+
 def test_a_slow_answer_is_no_answer(api, stand_in, monkeypatch):
     monkeypatch.setattr(openrouter, "TIMEOUT_SECONDS", 0.2)
     stand_in.delay = 1
     assert ask(api, "Hi")["problem"]["cause"] == "no_answer"
+
+
+def test_the_limit_is_for_the_whole_answer_not_each_round(api, stand_in, monkeypatch):
+    # Each round is quick, but the model keeps reading: 8 rounds would take 2 seconds, past the 1 second limit.
+    monkeypatch.setattr(openrouter, "TIMEOUT_SECONDS", 1)
+    stand_in.delay = 0.25
+    stand_in.body = {"choices": [{"message": {"role": "assistant", "content": json.dumps(tool("today"))}}]}
+    started = time.monotonic()
+    assert ask(api, "Hi")["problem"]["cause"] == "no_answer"
+    assert time.monotonic() - started < 1.5
+    assert len(stand_in.received) < chat.MAX_ROUNDS
+
+
+def test_each_round_gets_only_the_time_left(api, model):
+    model.says(tool("today"), tool("pipeline"), "Done.")
+    ask(api, "Hi")
+    assert model.timeouts[0] <= openrouter.TIMEOUT_SECONDS
+    assert model.timeouts[0] > openrouter.TIMEOUT_SECONDS - 5
+    assert model.timeouts[0] >= model.timeouts[1] >= model.timeouts[2] > 0
 
 
 def test_openrouter_that_cant_be_reached_is_no_answer(api, stand_in, monkeypatch):

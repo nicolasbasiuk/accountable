@@ -21,13 +21,14 @@ export function CopilotPanel({ button }: { button: RefObject<HTMLButtonElement |
     button.current?.focus()
   }
   return (
+    // z-15: over the tables' sticky headers (z-10), under the top bar (z-20), whose menus open over the panel.
     <aside
       id={PANEL_ID}
       aria-label="Copilot"
       onKeyDown={(event) => {
         if (event.key === 'Escape') close()
       }}
-      className="copilot-panel fixed top-top-bar right-4 z-20 flex h-[calc(var(--spacing-under-top-bar)-16px)] w-100 flex-col rounded-panel bg-panel shadow-lifted"
+      className="copilot-panel fixed top-top-bar right-4 z-15 flex h-[calc(var(--spacing-under-top-bar)-16px)] w-100 flex-col rounded-panel bg-panel shadow-lifted"
     >
       <div className="flex items-center gap-1 px-5 pt-4 pb-2">
         <h2 className="mr-auto text-lg font-semibold">Copilot</h2>

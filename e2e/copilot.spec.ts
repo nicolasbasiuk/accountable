@@ -61,6 +61,24 @@ test('the button opens the panel, Escape closes it, and the conversation stays b
   await expect(conversation(page)).not.toContainText('Hello again')
 })
 
+test('the account menu opens over the panel, and every item in it can be used', async ({ page }) => {
+  await openCopilot(page)
+  await page.getByRole('button', { name: /^Account menu/ }).click()
+  const menu = page.getByRole('menu')
+  for (const name of ['Light', 'Dark', 'System']) {
+    await expect(menu.getByRole('menuitemradio', { name })).toBeVisible()
+  }
+  // A trial click fails if anything, such as the panel, would take the click instead.
+  for (const item of [
+    menu.getByRole('menuitemradio', { name: 'Dark' }),
+    menu.getByRole('menuitem', { name: 'Sign out' }),
+  ]) {
+    await item.click({ trial: true, timeout: 2_000 })
+  }
+  await page.keyboard.press('Escape')
+  await expect(panel(page)).toBeVisible()
+})
+
 test('a suggestion gets an answer whose figures match the app, with links that open each record', async ({ page }) => {
   const late = (await api<Deal[]>(page, '/deals')).filter((deal) => deal.days_late > 0)
   expect(late.length).toBeGreaterThan(0)

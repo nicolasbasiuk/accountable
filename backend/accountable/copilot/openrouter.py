@@ -6,7 +6,8 @@ import urllib.request
 
 from accountable import settings
 
-TIMEOUT_SECONDS = 60
+# For the whole answer, however many rounds the model takes (K8).
+TIMEOUT_SECONDS = 150
 
 FREE_LIMIT = (402, 429)
 KEY_REFUSED = (401, 403)
@@ -60,14 +61,14 @@ def no_answer() -> CopilotProblem:
     return CopilotProblem("no_answer", "The copilot couldn't answer.")
 
 
-def complete(messages: list[dict]) -> str:
-    """The model's answer to the conversation, as text. Raises CopilotProblem."""
+def complete(messages: list[dict], timeout: float) -> str:
+    """The model's answer to the conversation, as text, within timeout seconds. Raises CopilotProblem."""
     key, model = settings.openrouter_key(), settings.openrouter_model()
     missing = [name for name, value in (("OPENROUTER_API_KEY", key), ("OPENROUTER_MODEL", model)) if not value]
     if missing:
         raise not_set_up(missing)
     try:
-        with urllib.request.urlopen(_request(key, model, messages), timeout=TIMEOUT_SECONDS) as response:
+        with urllib.request.urlopen(_request(key, model, messages), timeout=timeout) as response:
             answer = json.load(response)
     except urllib.error.HTTPError as error:
         raise _problem_for(error.code, model) from None
