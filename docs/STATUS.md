@@ -9,9 +9,9 @@ You need Node.js 24 or later and uv. The commands are the same on Mac, Linux and
 | `npm run dev` | Starts Accountable, installing what's missing first. Open `http://localhost:5173`. Ctrl+C stops it |
 | `npm start` | Builds the app and runs it the way Render does, against Supabase, with `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from `.env` (copy `.env.example`). Open `http://localhost:8080`, or the port in `ACCOUNTABLE_START_PORT`. It changes the team's real database. Ctrl+C stops it |
 | `npm run seed` | Saves a copy of the data, asks, then resets it to the sample data. `npm run seed -- --yes` doesn't ask |
-| `npm test` | The type check and every test, in about five minutes. Needs Google Chrome. Uses a database and ports of its own, so Accountable can be running |
+| `npm test` | The type check and every test, in about seven minutes. Needs Google Chrome. Uses a database and ports of its own, so Accountable can be running |
 | `npm run check` | Prettier, ESLint, ruff, tsc and gitleaks, then `npm test`. Needs gitleaks: `brew install gitleaks` on a Mac, `winget install -e --id Gitleaks.Gitleaks` on Windows |
-| `npm run check:quick` | `npm run check` without the end-to-end tests, in about ten seconds |
+| `npm run check:quick` | `npm run check` without the end-to-end tests, in about thirty seconds |
 | `npm run format` | Fixes the formatting that `npm run check` checks |
 | `git commit` | Runs the pre-commit hook first, in a second or two: it formats the staged files, then runs lint, types and gitleaks, and stops the commit if any fail |
 
@@ -73,6 +73,7 @@ The data is in `data/accountable.db`, and the copies are in `data/backups/`. Git
   - An answer could take 8 times the limit, since the limit was for each call to the model, not the whole answer. K8's limit is now 2.5 minutes (150 seconds) for the whole answer, at the user's choice, and each call gets only the time left.
   - Also found, not changed: the open panel covers the right of each page (its Add buttons, last columns, the Won column), as K2 places it; and the search box keeps its text after leaving a page.
 - Review of `copilot` against `main` with `docs/REVIEW.md`: findings 21 to 26 below. 21, 22 and 26 are fixed; 23 to 25 are open.
+- Harness, after the `copilot` review (`docs/IMPROVE.md`): findings 14, 15 and 21 made "something else done while a save is on its way" a mistake made twice, now in `AGENTS.md` and the Bugs pass of `docs/REVIEW.md`. `npm run check` now takes 7 minutes 17 seconds and `npm run check:quick` 30 seconds, so `AGENTS.md` and this file say seven minutes and thirty seconds. The test counts under What's been checked are updated. `docs/IMPROVE.md` now says that anything a check finds and leaves unchanged gets a number (finding 22).
 
 ## Review findings
 
@@ -126,7 +127,7 @@ From the review of `copilot` against `main`. 21 has a test that failed before it
 
 ## What's been checked
 
-- `npm test`: 427 backend tests, 240 frontend tests and 145 end-to-end tests in Chrome.
+- `npm test`: 681 backend tests, 278 frontend tests and 192 end-to-end tests in Chrome.
 - Dark mode: the accessibility check runs on every screen, form, picker, question, message and held card in both modes. Every screen was looked at in dark mode at the three sizes. The light check compared 12 screens and states before and after, pixel for pixel. Each new test was made to fail once on purpose: a white panel, faint dark text, no script in `index.html`, a panel one shade off.
 - `npm run check` passes. `npm run check:quick` leaves out the end-to-end tests, and with a badly formatted, unused variable it named Prettier and ESLint and exited with 1. gitleaks allows a token in `.env` and finds the same token anywhere else, including a `.env` in a subfolder.
 - The pre-commit hook, with real commits in a copy of the repo: unformatted frontend and backend code was committed formatted; an ESLint error, a ruff error, a type error, a deleted file still imported and a token in a doc each stopped the commit; a partly staged file kept its unstaged part; a doc-only commit skipped the formatters and linters. Each commit took 0.5 to 1.6 seconds.
@@ -152,4 +153,5 @@ From the review of `copilot` against `main`. 21 has a test that failed before it
 
 ## Next
 
+- Copilot: fix findings 23 to 25 or leave them open, then merge.
 - Dark mode: fix findings 16, 17, 19 and 20, then merge.

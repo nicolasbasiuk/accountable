@@ -20,7 +20,7 @@ At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`
 
 ## Checks and tests
 
-`npm run check` runs Prettier and ESLint on the frontend, ruff format and ruff check on the backend, tsc, gitleaks across the repo, then `npm test`, and fails if any fail. It takes about five minutes. `npm test` runs the type check and all the unit and end-to-end tests. `npm run check:quick` is `npm run check` without the end-to-end tests. `npm run format` fixes the formatting.
+`npm run check` runs Prettier and ESLint on the frontend, ruff format and ruff check on the backend, tsc, gitleaks across the repo, then `npm test`, and fails if any fail. It takes about seven minutes. `npm test` runs the type check and all the unit and end-to-end tests. `npm run check:quick` is `npm run check` without the end-to-end tests. `npm run format` fixes the formatting.
 
 Run `npm run check` before you finish a piece of work. If it fails, find the root cause and fix it until it passes. Never skip, delete or weaken a test or a rule to make it pass.
 
@@ -33,3 +33,4 @@ A pre-commit hook in `lefthook.yml` formats the staged files, then runs lint, ty
 Each one has come up in more than one review, numbered as in `docs/STATUS.md`.
 
 - **One of a set handled, the rest missed:** a fix or a look was given to one stage, form or place a record shows, and not to the others like it (findings 2, 11 and 16). When you handle one, check every other one in its set.
+- **Something else done while a save is on its way:** the screen or the conversation was left wrong because the person could act again before a save came back (findings 14, 15 and 21). For each save, ask what the person can do while it's on its way, and either make it wait or make the result still right. Test it with the save held open.

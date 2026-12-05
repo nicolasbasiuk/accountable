@@ -7,7 +7,7 @@ Every change is reviewed against this policy before it merges. The reviewer repo
 
 Make a separate pass over every change for each of these:
 
-- **Bugs:** the code does what it's meant to, including when something goes wrong.
+- **Bugs:** the code does what it's meant to, including when something goes wrong, and when the person acts again while a save or a request is still on its way.
 - **Security:** no secrets or personal data are exposed, and nobody can do what they shouldn't.
 - **Matches the spec and plan.md:** the change does what `docs/spec.md`, the area files in `docs/specs/` it touches and its own `docs/changes/<branch name>/plan.md` say, with nothing missing and nothing extra.
 - **Described in the spec:** flag any code that neither `docs/spec.md` nor an area file in `docs/specs/` describes, and any change in behavior whose area file, or whose line in the index in `docs/spec.md`, wasn't updated in the same change.
